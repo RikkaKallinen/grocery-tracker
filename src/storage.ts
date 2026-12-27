@@ -13,7 +13,7 @@ export const DEFAULT_SETTINGS: Settings = {
   taxEnabled: false,
   taxRatePercent: 0,
   accent: 'green',
-  theme: 'system',
+  theme: 'dark',
 }
 
 export function emptyData(): AppData {
