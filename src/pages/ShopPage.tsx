@@ -1,0 +1,146 @@
+import { Plus, ShoppingCart } from 'lucide-react'
+import { useState } from 'react'
+import { PriceDialog, type PriceResult } from '../components/shop/PriceDialog'
+import { ShopItemRow } from '../components/shop/ShopItemRow'
+import { StartTripDialog } from '../components/shop/StartTripDialog'
+import { TotalsHeader } from '../components/shop/TotalsHeader'
+import { UndoBar } from '../components/shop/UndoBar'
+import { EmptyState } from '../components/ui/EmptyState'
+import { computeTotals } from '../lib/budget'
+import { makeItem } from '../state/reducer'
+import { useApp } from '../state/context'
+import { budgetRules, lastPriceFor } from '../state/selectors'
+import type { ListItem } from '../types'
+
+/** Which price prompt is open, if any. */
+type Prompt = { mode: 'check' | 'edit'; itemId: string } | { mode: 'offList'; item: ListItem } | null
+
+export function ShopPage() {
+  const { state, dispatch } = useApp()
+  const [prompt, setPrompt] = useState<Prompt>(null)
+  const [starting, setStarting] = useState(false)
+  const trip = state.activeTrip
+
+  if (!trip) {
+    return (
+      <>
+        <header className="page-header">
+          <p className="label">In the store</p>
+          <h1>Shop</h1>
+        </header>
+        <EmptyState icon={ShoppingCart} title="No trip in progress">
+          <p>Start a trip to track spending against a budget as you check items off.</p>
+          <button type="button" className="button-primary" onClick={() => setStarting(true)}>
+            Start shopping
+          </button>
+        </EmptyState>
+        {starting && <StartTripDialog onClose={() => setStarting(false)} />}
+      </>
+    )
+  }
+
+  const rules = budgetRules(state, trip.budgetCents)
+  const totals = computeTotals(state.list, rules)
+  const toGet = state.list.filter((item) => !item.purchase)
+  const inCart = state.list.filter((item) => item.purchase)
+  const undoItem = trip.undo && state.list.find((item) => item.id === trip.undo?.itemId)
+
+  const promptItem = prompt && prompt.mode !== 'offList' ? state.list.find((item) => item.id === prompt.itemId) : null
+
+  function confirm(result: PriceResult) {
+    if (!prompt) return
+    const purchase = { unitPriceCents: result.unitPriceCents, quantity: result.quantity }
+    if (prompt.mode === 'offList') {
+      dispatch({ type: 'addOffList', item: { ...prompt.item, name: result.name, quantity: result.quantity, taxable: result.taxable, purchase } })
+    } else {
+      if (result.taxable !== promptItem?.taxable && promptItem) {
+        dispatch({ type: 'updateItem', id: promptItem.id, draft: { ...promptItem, taxable: result.taxable } })
+      }
+      dispatch({ type: prompt.mode === 'check' ? 'checkOff' : 'updatePurchase', id: prompt.itemId, purchase })
+    }
+    setPrompt(null)
+  }
+
+  return (
+    <>
+      <header className="page-header">
+        <p className="label">In the store</p>
+        <h1>Shopping</h1>
+      </header>
+
+      <TotalsHeader totals={totals} />
+
+      <section aria-labelledby="to-get">
+        <div className="section-bar">
+          <h2 id="to-get">To get · {toGet.length}</h2>
+        </div>
+        {toGet.length === 0 ? (
+          <p className="muted all-done">{inCart.length > 0 ? 'Everything on your list is in the cart.' : 'Your list is empty.'}</p>
+        ) : (
+          <ul className="item-list">
+            {toGet.map((item) => (
+              <ShopItemRow key={item.id} item={item} onTap={() => setPrompt({ mode: 'check', itemId: item.id })} />
+            ))}
+          </ul>
+        )}
+        <button
+          type="button"
+          className="button-special button-wide add-off-list"
+          onClick={() => setPrompt({ mode: 'offList', item: makeItem({ name: '', quantity: 1, estimateCents: null, taxable: false }, true) })}
+        >
+          <Plus size={18} aria-hidden="true" /> Add item not on list
+        </button>
+      </section>
+
+      {inCart.length > 0 && (
+        <section aria-labelledby="in-cart">
+          <div className="section-bar">
+            <h2 id="in-cart">In cart · {inCart.length}</h2>
+          </div>
+          <ul className="item-list">
+            {inCart.map((item) => (
+              <ShopItemRow key={item.id} item={item} onTap={() => setPrompt({ mode: 'edit', itemId: item.id })} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {undoItem && <UndoBar itemName={undoItem.name} onUndo={() => dispatch({ type: 'undo' })} />}
+
+      {prompt?.mode === 'offList' && (
+        <PriceDialog
+          mode="offList"
+          item={prompt.item}
+          initialPriceCents={null}
+          list={state.list}
+          rules={rules}
+          nameField={(name, setName) => (
+            <div className="field">
+              <label htmlFor="off-list-name">Item</label>
+              <input id="off-list-name" className="input" value={name} onChange={(event) => setName(event.target.value)} autoFocus autoComplete="off" />
+            </div>
+          )}
+          onConfirm={confirm}
+          onClose={() => setPrompt(null)}
+        />
+      )}
+
+      {promptItem && prompt && prompt.mode !== 'offList' && (
+        <PriceDialog
+          key={promptItem.id}
+          mode={prompt.mode}
+          item={promptItem}
+          initialPriceCents={promptItem.purchase?.unitPriceCents ?? lastPriceFor(state, promptItem.name) ?? promptItem.estimateCents}
+          list={state.list}
+          rules={rules}
+          onConfirm={confirm}
+          onUncheck={() => {
+            dispatch({ type: 'uncheck', id: promptItem.id })
+            setPrompt(null)
+          }}
+          onClose={() => setPrompt(null)}
+        />
+      )}
+    </>
+  )
+}

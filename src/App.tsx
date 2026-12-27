@@ -4,12 +4,13 @@ import { Nav } from './components/layout/Nav'
 import { applyAppearance } from './lib/appearance'
 import { ListPage } from './pages/ListPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { ShopPage } from './pages/ShopPage'
 import { usePath } from './router'
 import { useApp } from './state/context'
 
 function Page({ path }: { path: string }) {
   if (path === '/') return <ListPage />
-  if (path === '/shop') return <PlaceholderPage title="Shop" />
+  if (path === '/shop') return <ShopPage />
   if (path.startsWith('/history')) return <PlaceholderPage title="History" />
   if (path === '/settings') return <PlaceholderPage title="Settings" />
   return <PlaceholderPage title="Not found" />

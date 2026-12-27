@@ -1,8 +1,10 @@
-import { ListChecks } from 'lucide-react'
+import { ListChecks, ShoppingCart } from 'lucide-react'
 import { useState } from 'react'
 import { AddItemForm } from '../components/list/AddItemForm'
 import { EditItemDialog } from '../components/list/EditItemDialog'
 import { ItemRow } from '../components/list/ItemRow'
+import { Link } from '../components/Link'
+import { StartTripDialog } from '../components/shop/StartTripDialog'
 import { ChipGroup } from '../components/ui/ChipGroup'
 import { EmptyState } from '../components/ui/EmptyState'
 import { estimateFor } from '../lib/budget'
@@ -20,6 +22,7 @@ export function ListPage() {
   const { state, dispatch } = useApp()
   const [mode, setMode] = useState<Mode>('edit')
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [starting, setStarting] = useState(false)
   const editing = state.list.find((item) => item.id === editingId)
   const estimatedTotal = state.list.reduce((sum, item) => sum + estimateFor(item), 0)
 
@@ -39,6 +42,15 @@ export function ListPage() {
           <span className="label">Estimated</span>
           <span className="big-number">{formatCents(estimatedTotal)}</span>
         </div>
+        {state.activeTrip ? (
+          <Link to="/shop" className="button-primary">
+            <ShoppingCart size={16} aria-hidden="true" /> Continue shopping
+          </Link>
+        ) : (
+          <button type="button" className="button-primary" onClick={() => setStarting(true)}>
+            <ShoppingCart size={16} aria-hidden="true" /> Start shopping
+          </button>
+        )}
       </section>
 
       <AddItemForm onAdd={(draft) => dispatch({ type: 'addItem', draft })} />
@@ -68,6 +80,8 @@ export function ListPage() {
           </ul>
         </section>
       )}
+
+      {starting && <StartTripDialog onClose={() => setStarting(false)} />}
 
       {editing && (
         <EditItemDialog

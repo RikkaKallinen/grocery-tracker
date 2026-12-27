@@ -4,8 +4,8 @@
 
 /* Phones first: slim top bar + bottom tab bar. */
 .sidebar {
-  position: sticky;
-  top: 0;
+  /* Scrolls away on phones so the shopping totals can own the top of the screen. */
+  position: relative;
   z-index: 20;
   display: flex;
   align-items: center;
@@ -118,6 +118,8 @@
   }
 
   .sidebar {
+    position: sticky;
+    top: 0;
     flex-direction: column;
     align-items: stretch;
     gap: 28px;

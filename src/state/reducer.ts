@@ -1,5 +1,5 @@
 import { newId } from '../lib/id'
-import type { AppData, ListItem } from '../types'
+import type { AppData, ListItem, Purchase } from '../types'
 
 export interface ItemDraft {
   name: string
@@ -10,32 +10,45 @@ export interface ItemDraft {
 
 export const EMPTY_DRAFT: ItemDraft = { name: '', quantity: 1, estimateCents: null, taxable: false }
 
+/**
+ * A discriminated union: TypeScript narrows `action` by its `type`, so each
+ * case below only sees the fields that action actually has.
+ */
 export type Action =
   | { type: 'addItem'; draft: ItemDraft }
   | { type: 'updateItem'; id: string; draft: ItemDraft }
   | { type: 'deleteItem'; id: string }
   | { type: 'moveItem'; id: string; offset: -1 | 1 }
+  | { type: 'startTrip'; id: string; startedAt: string; budgetCents: number }
+  | { type: 'checkOff'; id: string; purchase: Purchase }
+  | { type: 'updatePurchase'; id: string; purchase: Purchase }
+  | { type: 'uncheck'; id: string }
+  | { type: 'addOffList'; item: ListItem }
+  | { type: 'undo' }
 
 export function makeItem(draft: ItemDraft, offList = false): ListItem {
   return { id: newId(), ...draft, name: draft.name.trim(), offList, purchase: null }
 }
 
-/** Pure: same state + action always gives the same result, so it's easy to test. */
+function updateItem(state: AppData, id: string, update: (item: ListItem) => ListItem): AppData {
+  return { ...state, list: state.list.map((item) => (item.id === id ? update(item) : item)) }
+}
+
+/** Pure apart from makeItem's id: same state + action gives the same result. */
 export function reducer(state: AppData, action: Action): AppData {
   switch (action.type) {
     case 'addItem':
       return { ...state, list: [...state.list, makeItem(action.draft)] }
 
     case 'updateItem':
-      return {
-        ...state,
-        list: state.list.map((item) =>
-          item.id === action.id ? { ...item, ...action.draft, name: action.draft.name.trim() } : item,
-        ),
-      }
+      return updateItem(state, action.id, (item) => ({ ...item, ...action.draft, name: action.draft.name.trim() }))
 
     case 'deleteItem':
-      return { ...state, list: state.list.filter((item) => item.id !== action.id) }
+      return {
+        ...state,
+        list: state.list.filter((item) => item.id !== action.id),
+        activeTrip: state.activeTrip?.undo?.itemId === action.id ? { ...state.activeTrip, undo: null } : state.activeTrip,
+      }
 
     case 'moveItem': {
       const from = state.list.findIndex((item) => item.id === action.id)
@@ -44,6 +57,58 @@ export function reducer(state: AppData, action: Action): AppData {
       const list = [...state.list]
       ;[list[from], list[to]] = [list[to], list[from]]
       return { ...state, list }
+    }
+
+    case 'startTrip':
+      if (state.activeTrip) return state
+      return {
+        ...state,
+        activeTrip: { id: action.id, startedAt: action.startedAt, budgetCents: action.budgetCents, undo: null },
+        lastBudgetCents: action.budgetCents,
+        list: state.list.map((item) => ({ ...item, purchase: null })),
+      }
+
+    case 'checkOff': {
+      const trip = state.activeTrip
+      const previous = state.list.find((item) => item.id === action.id)
+      if (!trip || !previous) return state
+      const next = updateItem(state, action.id, (item) => ({ ...item, purchase: action.purchase }))
+      return { ...next, activeTrip: { ...trip, undo: { itemId: action.id, previous } } }
+    }
+
+    case 'updatePurchase':
+      return updateItem(state, action.id, (item) => ({ ...item, purchase: action.purchase }))
+
+    case 'uncheck': {
+      const trip = state.activeTrip
+      const item = state.list.find((entry) => entry.id === action.id)
+      if (!trip || !item) return state
+      const undo = trip.undo?.itemId === action.id ? null : trip.undo
+      // An off-list item was never on the list, so unchecking it removes it.
+      const list = item.offList
+        ? state.list.filter((entry) => entry.id !== action.id)
+        : state.list.map((entry) => (entry.id === action.id ? { ...entry, purchase: null } : entry))
+      return { ...state, list, activeTrip: { ...trip, undo } }
+    }
+
+    case 'addOffList': {
+      const trip = state.activeTrip
+      if (!trip) return state
+      return {
+        ...state,
+        list: [...state.list, { ...action.item, offList: true }],
+        activeTrip: { ...trip, undo: { itemId: action.item.id, previous: null } },
+      }
+    }
+
+    case 'undo': {
+      const trip = state.activeTrip
+      if (!trip?.undo) return state
+      const { itemId, previous } = trip.undo
+      const list = previous
+        ? state.list.map((item) => (item.id === itemId ? previous : item))
+        : state.list.filter((item) => item.id !== itemId)
+      return { ...state, list, activeTrip: { ...trip, undo: null } }
     }
   }
 }
