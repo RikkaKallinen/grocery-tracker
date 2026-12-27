@@ -2,6 +2,8 @@
 
 A mobile-first grocery list with live budget tracking while you shop. See [SPEC.md](SPEC.md) for the full plan.
 
+Live: https://grocery-tracker-slnl.onrender.com
+
 Built with Vite, React and TypeScript. Data lives in `localStorage`; there is no backend.
 
 ## Run locally
