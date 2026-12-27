@@ -1,16 +1,15 @@
-import { ListChecks, ShoppingCart } from 'lucide-react'
+import { ListChecks } from 'lucide-react'
 import { useState } from 'react'
 import { AddItemForm } from '../components/list/AddItemForm'
 import { CategorySection } from '../components/list/CategorySection'
 import { EditItemDialog } from '../components/list/EditItemDialog'
 import { ItemRow } from '../components/list/ItemRow'
-import { Link } from '../components/Link'
+import { ListSummary } from '../components/list/ListSummary'
 import { StartTripDialog } from '../components/shop/StartTripDialog'
 import { ChipGroup } from '../components/ui/ChipGroup'
 import { EmptyState } from '../components/ui/EmptyState'
 import { estimateFor } from '../lib/budget'
 import { groupByCategory } from '../lib/categories'
-import { formatCents } from '../lib/money'
 import { useApp } from '../state/context'
 
 const MODES = [
@@ -26,7 +25,6 @@ export function ListPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
   const editing = state.list.find((item) => item.id === editingId)
-  const estimatedTotal = state.list.reduce((sum, item) => sum + estimateFor(item), 0)
   const groups = groupByCategory(state.list, state.settings.categoryOrder)
   const visible = groups.map((group) => group.category)
   const reordering = mode === 'reorder'
@@ -38,25 +36,7 @@ export function ListPage() {
         <h1>Your list</h1>
       </header>
 
-      <section className="accent-panel stats" aria-label="List summary">
-        <div className="stat">
-          <span className="label">Items</span>
-          <span className="big-number">{state.list.length}</span>
-        </div>
-        <div className="stat">
-          <span className="label">Estimated</span>
-          <span className="big-number">{formatCents(estimatedTotal)}</span>
-        </div>
-        {state.activeTrip ? (
-          <Link to="/shop" className="button-primary">
-            <ShoppingCart size={16} aria-hidden="true" /> Continue shopping
-          </Link>
-        ) : (
-          <button type="button" className="button-primary" onClick={() => setStarting(true)}>
-            <ShoppingCart size={16} aria-hidden="true" /> Start shopping
-          </button>
-        )}
-      </section>
+      <ListSummary items={state.list} groups={groups} tripActive={state.activeTrip !== null} onStart={() => setStarting(true)} />
 
       <AddItemForm onAdd={(draft) => dispatch({ type: 'addItem', draft })} />
 
@@ -68,7 +48,7 @@ export function ListPage() {
         <section aria-label="Items">
           <div className="section-bar">
             <h2>Items</h2>
-            {state.list.length > 1 && <ChipGroup label="List mode" options={MODES} value={mode} onChange={setMode} />}
+            {state.list.length > 1 && <ChipGroup label="List mode" options={MODES} value={mode} onChange={setMode} variant="segmented" />}
           </div>
           {reordering && (
             <p className="field-hint arrange-hint">

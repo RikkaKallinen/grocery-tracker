@@ -145,3 +145,110 @@
 .layout-reset {
   justify-self: start;
 }
+
+.category-pill.is-placeholder {
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px dashed var(--border);
+}
+
+/* ---------- List summary ---------- */
+.list-hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 16px 24px;
+  box-shadow: 0 0 32px -12px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.list-hero-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+}
+
+.hero-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.list-hero .big-number {
+  font-size: 2.1rem;
+}
+
+.hero-unit {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.hero-empty {
+  display: flex;
+  align-items: center;
+  min-height: 2.3rem;
+  color: var(--text-muted);
+}
+
+.hero-categories {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hero-category {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--border));
+  color: var(--accent-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.hero-cta {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  min-height: 52px;
+  padding: 0 24px;
+  font-size: 1.05rem;
+  box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+@media (max-width: 640px) {
+  .list-hero {
+    grid-template-columns: 1fr;
+  }
+
+  .list-hero-figures {
+    flex-wrap: nowrap;
+    gap: 28px;
+  }
+
+  .list-hero .big-number {
+    font-size: 1.8rem;
+  }
+
+  /* "+ 1 unpriced" drops under the total instead of pushing the figures apart. */
+  .hero-value {
+    flex-wrap: wrap;
+    column-gap: 6px;
+  }
+
+  /* Phones: the pill only appears once you type, so it doesn't eat a row of its own. */
+  .category-pill.is-placeholder {
+    display: none;
+  }
+
+  .hero-cta {
+    grid-column: 1;
+    grid-row: auto;
+    width: 100%;
+  }
+}

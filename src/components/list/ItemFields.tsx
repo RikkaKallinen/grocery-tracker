@@ -1,3 +1,4 @@
+import { Tag } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import { normalizeName } from '../../lib/names'
 import { useApp } from '../../state/context'
@@ -12,7 +13,7 @@ interface ItemFieldsProps {
   draft: ItemDraft
   onChange: (draft: ItemDraft) => void
   autoFocusName?: boolean
-  /** Shown beside the name field, e.g. the add button in the quick-add form. */
+  /** The quick-add form's button: beside the name on phones, at the end of the row on wide screens. */
   nameAction?: ReactNode
   /** Visually hide labels where placeholders make the fields obvious. */
   compact?: boolean
@@ -33,22 +34,21 @@ export function ItemFields({ draft, onChange, autoFocusName, nameAction, compact
         <label htmlFor={`${id}-name`} className={labelClass}>
           Item
         </label>
-        <div className="name-row">
-          <NameInput
-            id={`${id}-name`}
-            value={draft.name}
-            onChange={(name) => {
-              // Typing a name we've bought before fills in its last price, if there's no estimate yet.
-              const known = state.memory[normalizeName(name)]
-              set(known && draft.estimateCents === null ? { name, estimateCents: known.lastPriceCents, taxable: known.taxable } : { name })
-            }}
-            onPick={(known) => set({ name: known.name, estimateCents: known.lastPriceCents, taxable: known.taxable })}
-            placeholder={compact ? 'Add an item…' : 'e.g. Mandarin orange chicken'}
-            autoFocus={autoFocusName}
-          />
-          {nameAction}
-        </div>
+        <NameInput
+          id={`${id}-name`}
+          value={draft.name}
+          onChange={(name) => {
+            // Typing a name we've bought before fills in its last price, if there's no estimate yet.
+            const known = state.memory[normalizeName(name)]
+            set(known && draft.estimateCents === null ? { name, estimateCents: known.lastPriceCents, taxable: known.taxable } : { name })
+          }}
+          onPick={(known) => set({ name: known.name, estimateCents: known.lastPriceCents, taxable: known.taxable })}
+          placeholder={compact ? 'Add an item…' : 'e.g. Mandarin orange chicken'}
+          autoFocus={autoFocusName}
+        />
       </div>
+
+      {nameAction && <div className="field-action">{nameAction}</div>}
 
       <div className="details-row">
         <div className="field">
@@ -69,7 +69,12 @@ export function ItemFields({ draft, onChange, autoFocusName, nameAction, compact
             placeholder={compact ? 'Est. $' : 'Optional'}
           />
         </div>
-        {(hasName || !compact) && (
+        {compact && !hasName ? (
+          // Holds the pill's place so the row doesn't jump when the guess appears.
+          <span className="category-pill is-placeholder" aria-hidden="true">
+            <Tag size={16} /> Category
+          </span>
+        ) : (
           <div className="field field-category">
             <label htmlFor={`${id}-cat`} className={labelClass}>
               Category

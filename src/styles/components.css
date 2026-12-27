@@ -201,6 +201,21 @@
   color: var(--accent-ink);
 }
 
+.chip-group.is-segmented {
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 2px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.is-segmented .chip {
+  border: 0;
+  background: transparent;
+  padding: 0 18px;
+}
+
 .chip-highlight {
   position: absolute;
   z-index: 2;
@@ -276,20 +291,64 @@
   gap: 12px;
 }
 
-.name-row {
-  display: flex;
-  gap: 8px;
-}
-
-.name-row .combobox {
-  flex: 1;
-  min-width: 0;
+.field-name .combobox {
+  width: 100%;
 }
 
 .add-button {
   width: 52px;
   padding: 0;
   flex-shrink: 0;
+  box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.add-button:disabled {
+  opacity: 1;
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  box-shadow: none;
+}
+
+/* Quick-add: [name][+] then details on phones; one row on wide screens. */
+.item-fields.is-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+.is-compact .field-name {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.is-compact .field-action {
+  flex: 0 0 auto;
+}
+
+.is-compact .details-row {
+  flex: 1 1 100%;
+  order: 3;
+}
+
+@media (min-width: 1100px) {
+  .is-compact .field-name {
+    flex: 1 1 200px;
+  }
+
+  .is-compact .details-row {
+    flex: 0 1 auto;
+    order: 0;
+    flex-wrap: nowrap;
+  }
+
+  .is-compact .field-estimate {
+    flex: 0 0 120px;
+  }
+
+  .is-compact .field-action {
+    order: 4;
+  }
 }
 
 .details-row {
@@ -322,15 +381,45 @@
   border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
 }
 
+/* One pill: [−] 1 [+] */
 .stepper {
-  display: flex;
-  gap: 4px;
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  transition: var(--fade);
+}
+
+.stepper:focus-within {
+  border-color: var(--accent);
+}
+
+.stepper .icon-button {
+  width: 44px;
+  height: 42px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+}
+
+.stepper .icon-button:hover:not(:disabled) {
+  background: var(--surface-raised);
 }
 
 .stepper-value {
-  width: 52px;
+  width: 36px;
+  min-height: 42px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   text-align: center;
-  padding: 0 4px;
+  font-weight: 700;
+}
+
+.stepper-value:focus {
+  box-shadow: none;
 }
 
 .check-row {
