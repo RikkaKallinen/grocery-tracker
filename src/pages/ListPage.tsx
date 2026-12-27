@@ -1,6 +1,7 @@
 import { ListChecks, ShoppingCart } from 'lucide-react'
 import { useState } from 'react'
 import { AddItemForm } from '../components/list/AddItemForm'
+import { CategorySection } from '../components/list/CategorySection'
 import { EditItemDialog } from '../components/list/EditItemDialog'
 import { ItemRow } from '../components/list/ItemRow'
 import { Link } from '../components/Link'
@@ -8,12 +9,13 @@ import { StartTripDialog } from '../components/shop/StartTripDialog'
 import { ChipGroup } from '../components/ui/ChipGroup'
 import { EmptyState } from '../components/ui/EmptyState'
 import { estimateFor } from '../lib/budget'
+import { groupByCategory } from '../lib/categories'
 import { formatCents } from '../lib/money'
 import { useApp } from '../state/context'
 
 const MODES = [
   { value: 'edit', label: 'Edit' },
-  { value: 'reorder', label: 'Reorder' },
+  { value: 'reorder', label: 'Arrange' },
 ] as const
 
 type Mode = (typeof MODES)[number]['value']
@@ -25,6 +27,9 @@ export function ListPage() {
   const [starting, setStarting] = useState(false)
   const editing = state.list.find((item) => item.id === editingId)
   const estimatedTotal = state.list.reduce((sum, item) => sum + estimateFor(item), 0)
+  const groups = groupByCategory(state.list, state.settings.categoryOrder)
+  const visible = groups.map((group) => group.category)
+  const reordering = mode === 'reorder'
 
   return (
     <>
@@ -65,19 +70,42 @@ export function ListPage() {
             <h2>Items</h2>
             {state.list.length > 1 && <ChipGroup label="List mode" options={MODES} value={mode} onChange={setMode} />}
           </div>
-          <ul className="item-list">
-            {state.list.map((item, index) => (
-              <ItemRow
-                key={item.id}
-                item={item}
-                reordering={mode === 'reorder'}
-                isFirst={index === 0}
-                isLast={index === state.list.length - 1}
-                onEdit={() => setEditingId(item.id)}
-                onMove={(offset) => dispatch({ type: 'moveItem', id: item.id, offset })}
-              />
+          {reordering && (
+            <p className="field-hint arrange-hint">
+              Move sections to match your store's aisles, and items within a section. Shopping mode follows this order.
+            </p>
+          )}
+          <div className="category-stack">
+            {groups.map((group, groupIndex) => (
+              <CategorySection
+                key={group.category}
+                category={group.category}
+                count={group.items.length}
+                subtotalCents={group.items.reduce((sum, item) => sum + estimateFor(item), 0)}
+                move={
+                  reordering
+                    ? {
+                        onMove: (offset) => dispatch({ type: 'moveCategory', category: group.category, offset, visible }),
+                        isFirst: groupIndex === 0,
+                        isLast: groupIndex === groups.length - 1,
+                      }
+                    : undefined
+                }
+              >
+                {group.items.map((item, index) => (
+                  <ItemRow
+                    key={item.id}
+                    item={item}
+                    reordering={reordering}
+                    isFirst={index === 0}
+                    isLast={index === group.items.length - 1}
+                    onEdit={() => setEditingId(item.id)}
+                    onMove={(offset) => dispatch({ type: 'moveItem', id: item.id, offset })}
+                  />
+                ))}
+              </CategorySection>
             ))}
-          </ul>
+          </div>
         </section>
       )}
 

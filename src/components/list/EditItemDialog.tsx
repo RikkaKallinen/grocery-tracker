@@ -19,6 +19,7 @@ export function EditItemDialog({ item, onSave, onDelete, onClose }: EditItemDial
     quantity: item.quantity,
     estimateCents: item.estimateCents,
     taxable: item.taxable,
+    category: item.category,
   })
 
   function handleSubmit(event: FormEvent) {

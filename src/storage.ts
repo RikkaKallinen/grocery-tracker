@@ -1,10 +1,14 @@
-import type { AppData, Settings } from './types'
+import { DEFAULT_CATEGORY_ORDER, guessCategory, isCategory, normalizeCategoryOrder } from './lib/categories'
+import type { AppData, ListItem, Settings } from './types'
 
 /**
  * The only module that touches localStorage, so a backend can replace it later.
  * Bump STORAGE_VERSION and add a step to migrate() when the shape of AppData changes.
+ *
+ * v1 → v2: list items gained `category`, data gained `categoryOverrides`,
+ * settings gained `categoryOrder`.
  */
-export const STORAGE_VERSION = 1
+export const STORAGE_VERSION = 2
 export const STORAGE_KEY = 'grocery-tracker'
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -14,6 +18,7 @@ export const DEFAULT_SETTINGS: Settings = {
   taxRatePercent: 0,
   accent: 'green',
   theme: 'dark',
+  categoryOrder: DEFAULT_CATEGORY_ORDER,
 }
 
 export function emptyData(): AppData {
@@ -24,21 +29,37 @@ export function emptyData(): AppData {
     history: [],
     memory: {},
     lastBudgetCents: null,
+    categoryOverrides: {},
     settings: { ...DEFAULT_SETTINGS },
   }
+}
+
+type StoredItem = Omit<ListItem, 'category'> & { category?: unknown }
+
+function withCategory(item: StoredItem): ListItem {
+  return { ...item, category: isCategory(item.category) ? item.category : guessCategory(item.name) }
 }
 
 /** Turns whatever was stored (possibly an older version) into the current shape. */
 export function migrate(raw: unknown): AppData {
   if (typeof raw !== 'object' || raw === null || !('version' in raw)) return emptyData()
-  const stored = raw as Partial<AppData> & { version: number }
-  if (stored.version !== STORAGE_VERSION) return emptyData()
+  const stored = raw as Partial<Omit<AppData, 'version' | 'list'>> & { version: number; list?: StoredItem[] }
+  if (stored.version !== 1 && stored.version !== STORAGE_VERSION) return emptyData()
+
   const base = emptyData()
+  const settings = { ...base.settings, ...stored.settings }
+  const activeTrip = stored.activeTrip ?? null
   return {
     ...base,
     ...stored,
     version: STORAGE_VERSION,
-    settings: { ...base.settings, ...stored.settings },
+    list: (stored.list ?? []).map(withCategory),
+    // The undo snapshot is a list item too, so it needs a category as well.
+    activeTrip: activeTrip?.undo?.previous
+      ? { ...activeTrip, undo: { ...activeTrip.undo, previous: withCategory(activeTrip.undo.previous) } }
+      : activeTrip,
+    categoryOverrides: stored.categoryOverrides ?? {},
+    settings: { ...settings, categoryOrder: normalizeCategoryOrder(settings.categoryOrder) },
   }
 }
 

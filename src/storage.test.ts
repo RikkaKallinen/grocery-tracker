@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest'
+import { DEFAULT_CATEGORY_ORDER } from './lib/categories'
+import { emptyData, migrate, STORAGE_VERSION } from './storage'
+
+const v1 = {
+  version: 1,
+  list: [
+    { id: 'a', name: 'Bananas', quantity: 6, estimateCents: 25, taxable: false, offList: false, purchase: null },
+    { id: 'b', name: 'Mandarin orange chicken', quantity: 1, estimateCents: 549, taxable: false, offList: false, purchase: null },
+  ],
+  activeTrip: null,
+  history: [],
+  memory: {},
+  lastBudgetCents: 8000,
+  settings: { defaultBudgetCents: 10000, warningThresholdCents: 2000, taxEnabled: false, taxRatePercent: 0, accent: 'teal', theme: 'dark' },
+}
+
+describe('migrate', () => {
+  it('upgrades v1 data: guesses categories and keeps everything else', () => {
+    const data = migrate(v1)
+    expect(data.version).toBe(STORAGE_VERSION)
+    expect(data.list.map((item) => item.category)).toEqual(['produce', 'frozen'])
+    expect(data.lastBudgetCents).toBe(8000)
+    expect(data.settings.accent).toBe('teal')
+    expect(data.settings.categoryOrder).toEqual(DEFAULT_CATEGORY_ORDER)
+    expect(data.categoryOverrides).toEqual({})
+  })
+
+  it('keeps categories already stored in v2', () => {
+    const v2 = migrate({ ...v1, version: 2, list: [{ ...v1.list[0], category: 'snacks' }] })
+    expect(v2.list[0].category).toBe('snacks')
+  })
+
+  it('starts fresh on junk or unknown versions', () => {
+    expect(migrate(null)).toEqual(emptyData())
+    expect(migrate({ version: 99 })).toEqual(emptyData())
+  })
+})

@@ -1,3 +1,4 @@
+import type { Category } from './lib/categories'
 import type { Cents } from './lib/money'
 
 export const ACCENTS = ['purple', 'teal', 'green', 'orange', 'pink', 'red'] as const
@@ -19,6 +20,7 @@ export interface ListItem {
   /** Per-unit estimate; null when the user didn't enter one. */
   estimateCents: Cents | null
   taxable: boolean
+  category: Category
   /** Added during a trip with "Add item not on list". */
   offList: boolean
   purchase: Purchase | null
@@ -74,15 +76,19 @@ export interface Settings {
   taxRatePercent: number
   accent: Accent
   theme: ThemePref
+  /** Aisle order for your store; list and shop sections follow it. */
+  categoryOrder: Category[]
 }
 
 export interface AppData {
-  version: 1
+  version: 2
   list: ListItem[]
   activeTrip: ActiveTrip | null
   history: TripRecord[]
   /** Keyed by normalized name (see lib/names.ts). */
   memory: Record<string, ItemMemory>
   lastBudgetCents: Cents | null
+  /** Categories the user picked that differ from the guess, keyed by normalized name. */
+  categoryOverrides: Record<string, Category>
   settings: Settings
 }

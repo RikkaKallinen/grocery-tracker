@@ -3,6 +3,7 @@ import { AccentPicker } from '../components/settings/AccentPicker'
 import { TaxSettings } from '../components/settings/TaxSettings'
 import { CentsInput } from '../components/ui/CentsInput'
 import { ChipGroup } from '../components/ui/ChipGroup'
+import { DEFAULT_CATEGORY_ORDER, categoryLabel } from '../lib/categories'
 import { useApp } from '../state/context'
 import type { Settings } from '../types'
 
@@ -47,6 +48,27 @@ export function SettingsPage() {
             <span className="field-hint">The totals bar turns yellow at this amount and red once you're over.</span>
           </div>
         </div>
+      </section>
+
+      <section className="card settings-card" aria-labelledby={`${id}-layout`}>
+        <h2 id={`${id}-layout`}>Store layout</h2>
+        <p className="field-hint">
+          Sections are shown in this order. To change it, tap <strong>Arrange</strong> on your list and move sections
+          to match the aisles.
+        </p>
+        <ol className="layout-order">
+          {settings.categoryOrder.map((category) => (
+            <li key={category}>{categoryLabel(category)}</li>
+          ))}
+        </ol>
+        <button
+          type="button"
+          className="button-ghost layout-reset"
+          disabled={settings.categoryOrder.join() === DEFAULT_CATEGORY_ORDER.join()}
+          onClick={() => update({ categoryOrder: DEFAULT_CATEGORY_ORDER })}
+        >
+          Reset to default order
+        </button>
       </section>
 
       <section className="card settings-card" aria-labelledby={`${id}-tax`}>

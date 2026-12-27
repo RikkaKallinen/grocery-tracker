@@ -1,6 +1,7 @@
 import { Flag, Plus, ShoppingCart } from 'lucide-react'
 import { useState } from 'react'
 import { EndTripDialog } from '../components/shop/EndTripDialog'
+import { CategorySection } from '../components/list/CategorySection'
 import { PriceDialog, type PriceResult } from '../components/shop/PriceDialog'
 import { ShopItemRow } from '../components/shop/ShopItemRow'
 import { StartTripDialog } from '../components/shop/StartTripDialog'
@@ -8,6 +9,7 @@ import { TotalsHeader } from '../components/shop/TotalsHeader'
 import { UndoBar } from '../components/shop/UndoBar'
 import { EmptyState } from '../components/ui/EmptyState'
 import { computeTotals } from '../lib/budget'
+import { groupByCategory } from '../lib/categories'
 import { navigate } from '../router'
 import { makeItem } from '../state/reducer'
 import { useApp } from '../state/context'
@@ -80,16 +82,20 @@ export function ShopPage() {
         {toGet.length === 0 ? (
           <p className="muted all-done">{inCart.length > 0 ? 'Everything on your list is in the cart.' : 'Your list is empty.'}</p>
         ) : (
-          <ul className="item-list">
-            {toGet.map((item) => (
-              <ShopItemRow key={item.id} item={item} onTap={() => setPrompt({ mode: 'check', itemId: item.id })} />
+          <div className="category-stack">
+            {groupByCategory(toGet, state.settings.categoryOrder).map((group) => (
+              <CategorySection key={group.category} category={group.category} count={group.items.length} variant="cards">
+                {group.items.map((item) => (
+                  <ShopItemRow key={item.id} item={item} onTap={() => setPrompt({ mode: 'check', itemId: item.id })} />
+                ))}
+              </CategorySection>
             ))}
-          </ul>
+          </div>
         )}
         <button
           type="button"
           className="button-special button-wide add-off-list"
-          onClick={() => setPrompt({ mode: 'offList', item: makeItem({ name: '', quantity: 1, estimateCents: null, taxable: false }, true) })}
+          onClick={() => setPrompt({ mode: 'offList', item: makeItem({ name: '', quantity: 1, estimateCents: null, taxable: false, category: 'other' }, true) })}
         >
           <Plus size={18} aria-hidden="true" /> Add item not on list
         </button>

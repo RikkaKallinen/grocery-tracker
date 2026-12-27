@@ -12,22 +12,23 @@ interface ItemRowProps {
   onMove: (offset: -1 | 1) => void
 }
 
+/** One row inside a category's grouped card. */
 export function ItemRow({ item, reordering, isFirst, isLast, onEdit, onMove }: ItemRowProps) {
   const estimate = estimateFor(item)
 
   return (
-    <li className="card item-row">
-      <button type="button" className="item-main" onClick={onEdit} disabled={reordering}>
+    <li className="group-row">
+      <button type="button" className="item-main" onClick={onEdit} disabled={reordering} aria-label={`Edit ${item.name}`}>
         <span className="item-name">
           {item.name}
           {item.offList && <span className="badge">Off-list</span>}
         </span>
         <span className="item-meta">
-          {item.quantity > 1 && <span>× {item.quantity}</span>}
+          {item.quantity > 1 && <span className="qty-pill">×{item.quantity}</span>}
           {item.purchase ? (
             <span className="item-price">In cart</span>
           ) : (
-            <span>{estimate > 0 ? formatCents(estimate) : 'No estimate'}</span>
+            estimate > 0 && <span>{formatCents(estimate)}</span>
           )}
         </span>
       </button>

@@ -1,17 +1,20 @@
 import { computeTotals } from '../lib/budget'
+import { guessCategory, moveCategory, type Category } from '../lib/categories'
 import { newId } from '../lib/id'
 import { normalizeName } from '../lib/names'
 import type { AppData, ItemMemory, ListItem, Purchase, Settings, TripRecord } from '../types'
-import { budgetRules } from './selectors'
+import { budgetRules, categoryFor } from './selectors'
 
 export interface ItemDraft {
   name: string
   quantity: number
   estimateCents: number | null
   taxable: boolean
+  /** null means "let the app pick" (your past choice for this name, else a guess). */
+  category: Category | null
 }
 
-export const EMPTY_DRAFT: ItemDraft = { name: '', quantity: 1, estimateCents: null, taxable: false }
+export const EMPTY_DRAFT: ItemDraft = { name: '', quantity: 1, estimateCents: null, taxable: false, category: null }
 
 /**
  * A discriminated union: TypeScript narrows `action` by its `type`, so each
@@ -22,6 +25,7 @@ export type Action =
   | { type: 'updateItem'; id: string; draft: ItemDraft }
   | { type: 'deleteItem'; id: string }
   | { type: 'moveItem'; id: string; offset: -1 | 1 }
+  | { type: 'moveCategory'; category: Category; offset: -1 | 1; visible: Category[] }
   | { type: 'startTrip'; id: string; startedAt: string; budgetCents: number }
   | { type: 'checkOff'; id: string; purchase: Purchase }
   | { type: 'updatePurchase'; id: string; purchase: Purchase }
@@ -32,8 +36,25 @@ export type Action =
   | { type: 'discardTrip' }
   | { type: 'updateSettings'; patch: Partial<Settings> }
 
-export function makeItem(draft: ItemDraft, offList = false): ListItem {
+export function makeItem(draft: ItemDraft & { category: Category }, offList = false): ListItem {
   return { id: newId(), ...draft, name: draft.name.trim(), offList, purchase: null }
+}
+
+/**
+ * Remembers a category the user chose, so the same name lands there next time.
+ * Choosing what the guesser would pick anyway clears the override instead.
+ */
+function rememberCategory(state: AppData, name: string, category: Category): AppData {
+  const key = normalizeName(name)
+  const overrides = { ...state.categoryOverrides }
+  if (category === guessCategory(name)) delete overrides[key]
+  else overrides[key] = category
+  return { ...state, categoryOverrides: overrides }
+}
+
+function resolveDraft(state: AppData, draft: ItemDraft): { state: AppData; category: Category } {
+  if (draft.category === null) return { state, category: categoryFor(state, draft.name) }
+  return { state: rememberCategory(state, draft.name, draft.category), category: draft.category }
 }
 
 function updateItem(state: AppData, id: string, update: (item: ListItem) => ListItem): AppData {
@@ -43,11 +64,30 @@ function updateItem(state: AppData, id: string, update: (item: ListItem) => List
 /** Pure apart from makeItem's id: same state + action gives the same result. */
 export function reducer(state: AppData, action: Action): AppData {
   switch (action.type) {
-    case 'addItem':
-      return { ...state, list: [...state.list, makeItem(action.draft)] }
+    case 'addItem': {
+      const resolved = resolveDraft(state, action.draft)
+      const item = makeItem({ ...action.draft, category: resolved.category })
+      return { ...resolved.state, list: [...resolved.state.list, item] }
+    }
 
-    case 'updateItem':
-      return updateItem(state, action.id, (item) => ({ ...item, ...action.draft, name: action.draft.name.trim() }))
+    case 'updateItem': {
+      const resolved = resolveDraft(state, action.draft)
+      return updateItem(resolved.state, action.id, (item) => ({
+        ...item,
+        ...action.draft,
+        name: action.draft.name.trim(),
+        category: resolved.category,
+      }))
+    }
+
+    case 'moveCategory':
+      return {
+        ...state,
+        settings: {
+          ...state.settings,
+          categoryOrder: moveCategory(state.settings.categoryOrder, action.category, action.offset, action.visible),
+        },
+      }
 
     case 'deleteItem':
       return {
@@ -57,9 +97,13 @@ export function reducer(state: AppData, action: Action): AppData {
       }
 
     case 'moveItem': {
+      // The list is shown grouped by category, so "up" means past the previous item in the same group.
       const from = state.list.findIndex((item) => item.id === action.id)
-      const to = from + action.offset
-      if (from < 0 || to < 0 || to >= state.list.length) return state
+      if (from < 0) return state
+      const category = state.list[from].category
+      let to = from + action.offset
+      while (to >= 0 && to < state.list.length && state.list[to].category !== category) to += action.offset
+      if (to < 0 || to >= state.list.length) return state
       const list = [...state.list]
       ;[list[from], list[to]] = [list[to], list[from]]
       return { ...state, list }
@@ -102,7 +146,7 @@ export function reducer(state: AppData, action: Action): AppData {
       if (!trip) return state
       return {
         ...state,
-        list: [...state.list, { ...action.item, offList: true }],
+        list: [...state.list, { ...action.item, offList: true, category: categoryFor(state, action.item.name) }],
         activeTrip: { ...trip, undo: { itemId: action.item.id, previous: null } },
       }
     }

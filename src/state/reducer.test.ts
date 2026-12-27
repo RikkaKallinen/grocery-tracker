@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { emptyData } from '../storage'
 import { makeItem, reducer, type ItemDraft } from './reducer'
 
-const milk: ItemDraft = { name: ' Milk ', quantity: 1, estimateCents: 399, taxable: false }
-const eggs: ItemDraft = { name: 'Eggs', quantity: 2, estimateCents: 299, taxable: false }
+const milk: ItemDraft = { name: ' Milk ', quantity: 1, estimateCents: 399, taxable: false, category: null }
+const eggs: ItemDraft = { name: 'Eggs', quantity: 2, estimateCents: 299, taxable: false, category: null }
 
 function withItems(...drafts: ItemDraft[]) {
   return drafts.reduce((state, draft) => reducer(state, { type: 'addItem', draft }), emptyData())
@@ -65,7 +65,7 @@ describe('trip actions', () => {
 
   it('adds an off-list item, and undo removes it', () => {
     let state = shopping()
-    const item = { ...makeItem({ ...milk, name: 'Flowers' }), purchase: { unitPriceCents: 599, quantity: 1 } }
+    const item = { ...makeItem({ ...milk, name: 'Flowers', category: 'produce' }), purchase: { unitPriceCents: 599, quantity: 1 } }
     state = reducer(state, { type: 'addOffList', item })
     expect(state.list.at(-1)).toMatchObject({ name: 'Flowers', offList: true })
     state = reducer(state, { type: 'undo' })
@@ -74,7 +74,7 @@ describe('trip actions', () => {
 
   it('unchecking an off-list item removes it; unchecking a list item keeps it', () => {
     let state = shopping()
-    const item = { ...makeItem({ ...milk, name: 'Flowers' }), purchase: { unitPriceCents: 599, quantity: 1 } }
+    const item = { ...makeItem({ ...milk, name: 'Flowers', category: 'produce' }), purchase: { unitPriceCents: 599, quantity: 1 } }
     state = reducer(state, { type: 'addOffList', item })
     state = reducer(state, { type: 'uncheck', id: item.id })
     expect(state.list).toHaveLength(2)
@@ -90,7 +90,7 @@ describe('ending a trip', () => {
   function tripWithMilkBought() {
     let state = reducer(withItems(milk, eggs), { type: 'startTrip', id: 't1', startedAt: '2026-12-27T10:00:00Z', budgetCents: 8000 })
     state = reducer(state, { type: 'checkOff', id: state.list[0].id, purchase: { unitPriceCents: 429, quantity: 2 } })
-    const flowers = { ...makeItem({ ...milk, name: 'Flowers' }), purchase: { unitPriceCents: 599, quantity: 1 } }
+    const flowers = { ...makeItem({ ...milk, name: 'Flowers', category: 'produce' }), purchase: { unitPriceCents: 599, quantity: 1 } }
     return reducer(state, { type: 'addOffList', item: flowers })
   }
 
@@ -139,5 +139,46 @@ describe('settings', () => {
   it('merges a partial update', () => {
     const state = reducer(emptyData(), { type: 'updateSettings', patch: { taxEnabled: true, taxRatePercent: 7.375 } })
     expect(state.settings).toMatchObject({ taxEnabled: true, taxRatePercent: 7.375, defaultBudgetCents: 10000 })
+  })
+})
+
+describe('categories', () => {
+  const apples: ItemDraft = { name: 'Apples', quantity: 1, estimateCents: null, taxable: false, category: null }
+  const butter: ItemDraft = { name: 'Cookie butter', quantity: 1, estimateCents: null, taxable: false, category: null }
+
+  it('guesses a category when none is picked', () => {
+    const state = withItems(milk, apples)
+    expect(state.list.map((item) => item.category)).toEqual(['dairy', 'produce'])
+  })
+
+  it('remembers a corrected category for the next time that name is added', () => {
+    let state = withItems(butter)
+    const id = state.list[0].id
+    state = reducer(state, { type: 'updateItem', id, draft: { ...butter, category: 'snacks' } })
+    expect(state.list[0].category).toBe('snacks')
+    expect(state.categoryOverrides['cookie butter']).toBe('snacks')
+
+    state = reducer(state, { type: 'deleteItem', id })
+    state = reducer(state, { type: 'addItem', draft: { ...butter, name: 'cookie butter' } })
+    expect(state.list[0].category).toBe('snacks')
+  })
+
+  it('forgets the override when you pick the guessed category again', () => {
+    let state = withItems({ ...butter, category: 'snacks' })
+    state = reducer(state, { type: 'updateItem', id: state.list[0].id, draft: { ...butter, category: 'pantry' } })
+    expect(state.categoryOverrides).toEqual({})
+  })
+
+  it('moves an item past the previous item in its own category', () => {
+    let state = withItems(milk, apples, eggs)
+    const eggsId = state.list[2].id
+    state = reducer(state, { type: 'moveItem', id: eggsId, offset: -1 })
+    expect(state.list.map((item) => item.name)).toEqual(['Eggs', 'Apples', 'Milk'])
+  })
+
+  it('reorders sections in the store layout', () => {
+    const state = reducer(withItems(milk, apples), { type: 'moveCategory', category: 'dairy', offset: -1, visible: ['produce', 'dairy'] })
+    const order = state.settings.categoryOrder
+    expect(order.indexOf('dairy')).toBeLessThan(order.indexOf('produce'))
   })
 })

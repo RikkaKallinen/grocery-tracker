@@ -11,6 +11,7 @@ function item(overrides: Partial<ListItem> = {}): ListItem {
     taxable: false,
     offList: false,
     purchase: null,
+    category: 'other',
     ...overrides,
   }
 }

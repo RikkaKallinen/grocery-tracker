@@ -1,0 +1,147 @@
+/* ---------- Category pill (native select underneath) ---------- */
+.category-pill {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--border));
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  color: var(--accent-ink);
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: var(--fade);
+}
+
+.category-pill:hover {
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.category-pill:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.category-pill-auto {
+  font-family: var(--font-heading);
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  opacity: 0.7;
+}
+
+.category-pill-select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  font-size: 16px; /* stops iOS zooming when the picker opens */
+  cursor: pointer;
+}
+
+/* ---------- Grouped list ---------- */
+.category-stack {
+  display: grid;
+  gap: 18px;
+}
+
+.category-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin-bottom: 8px;
+}
+
+.category-title {
+  font-size: 1rem;
+  font-weight: 700;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.category-count {
+  min-width: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.category-subtotal {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.group-card {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: var(--fade);
+}
+
+.group-card:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.group-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 8px;
+  transition: var(--fade);
+}
+
+.group-row + .group-row {
+  border-top: 1px solid var(--border);
+}
+
+.group-row:hover {
+  background: var(--surface-raised);
+}
+
+.group-row .item-main {
+  min-height: 52px;
+}
+
+.arrange-hint {
+  margin-bottom: 12px;
+}
+
+/* ---------- Settings: store layout ---------- */
+.layout-order {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: aisle;
+}
+
+.layout-order li {
+  counter-increment: aisle;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  font-size: 0.85rem;
+}
+
+.layout-order li::before {
+  content: counter(aisle) '. ';
+  color: var(--text-muted);
+}
+
+.layout-reset {
+  justify-self: start;
+}

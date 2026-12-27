@@ -273,22 +273,38 @@
 
 .item-fields {
   display: grid;
-  grid-template-columns: auto 1fr;
   gap: 12px;
 }
 
-.item-fields .field-name {
-  grid-column: 1 / -1;
+.name-row {
+  display: flex;
+  gap: 8px;
 }
 
-@media (min-width: 640px) {
-  .item-fields {
-    grid-template-columns: 2fr auto 1fr;
-  }
+.name-row .combobox {
+  flex: 1;
+  min-width: 0;
+}
 
-  .item-fields .field-name {
-    grid-column: auto;
-  }
+.add-button {
+  width: 52px;
+  padding: 0;
+  flex-shrink: 0;
+}
+
+.details-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 10px;
+}
+
+.field-estimate {
+  flex: 1 1 110px;
+}
+
+.field-category {
+  flex: 0 1 auto;
 }
 
 .add-form {
@@ -338,6 +354,15 @@
   padding: 0;
   display: grid;
   gap: 8px;
+}
+
+.qty-pill {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 600;
 }
 
 .item-row {

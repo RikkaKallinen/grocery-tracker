@@ -9,6 +9,9 @@ Built with Vite, React 19 and TypeScript. Data lives in `localStorage`; there is
 ## Features
 
 - **List:** add, edit, delete and reorder items with a quantity and an optional estimated price. Names autocomplete from past trips and prefill the last price paid.
+- **Categories:** each item is sorted into a category (Produce, Dairy & Eggs, Frozen, Canned & Jarred and so on) from its name as you type.
+  - Tap the category pill to change it. The app remembers your choice for that name next time.
+  - Tap **Arrange** to move whole sections to match your store's aisles, so you don't have to backtrack. Shopping mode follows the same order.
 - **Start a trip:** the budget is prefilled with the last one used (default $100). The dialog shows the projected total and warns if the list is already over budget.
 - **Shopping mode:**
   - Tap an item to check it off. A large cash-register price input opens with the last price paid filled in.
@@ -45,6 +48,7 @@ npm run preview    # serve the built dist/ locally; use this to test offline/PWA
 src/
   lib/          pure logic, tested with Vitest
     budget.ts     totals, remaining, projected, colour state, over-budget check
+    categories.ts category list, guessing from names, grouping, aisle order
     money.ts      integer-cents helpers and formatting
     suggest.ts    autocomplete ranking
   state/
@@ -64,7 +68,9 @@ Money is stored and calculated in integer cents and formatted only for display.
 
 ## Decisions not covered by the spec
 
-- **Reorder:** up/down buttons in a Reorder mode, not drag-and-drop. They're reliable one-handed, accessible by keyboard, and need no library.
+- **Category guessing:** a keyword list, with no network or AI. Longer phrases win ("orange chicken" is Frozen), and otherwise the last word wins ("banana bread" is Bakery). Corrections are saved per item name.
+- **Store layout:** one saved aisle order, edited in Arrange mode and reset from Settings.
+- **Reorder:** up/down buttons in Arrange mode, not drag-and-drop. They're reliable one-handed, accessible by keyboard, and need no library. Items move within their own section.
 - **Price entry:** a cash-register input, so typing 3-4-9 gives $3.49. Focusing the field selects it, so typing replaces a prefilled price.
 - **Off-list items:** unchecking one removes it, since it was never on the list. Undo after adding one also removes it.
 - **Empty trips:** ending a trip with nothing checked off closes it without saving to history. **Discard** throws a trip away without saving, after a confirmation.

@@ -9,6 +9,7 @@ import './styles/layout.css'
 import './styles/components.css'
 import './styles/shop.css'
 import './styles/settings.css'
+import './styles/categories.css'
 
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
