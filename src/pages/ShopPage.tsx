@@ -1,5 +1,6 @@
-import { Plus, ShoppingCart } from 'lucide-react'
+import { Flag, Plus, ShoppingCart } from 'lucide-react'
 import { useState } from 'react'
+import { EndTripDialog } from '../components/shop/EndTripDialog'
 import { PriceDialog, type PriceResult } from '../components/shop/PriceDialog'
 import { ShopItemRow } from '../components/shop/ShopItemRow'
 import { StartTripDialog } from '../components/shop/StartTripDialog'
@@ -7,6 +8,7 @@ import { TotalsHeader } from '../components/shop/TotalsHeader'
 import { UndoBar } from '../components/shop/UndoBar'
 import { EmptyState } from '../components/ui/EmptyState'
 import { computeTotals } from '../lib/budget'
+import { navigate } from '../router'
 import { makeItem } from '../state/reducer'
 import { useApp } from '../state/context'
 import { budgetRules, lastPriceFor } from '../state/selectors'
@@ -19,6 +21,7 @@ export function ShopPage() {
   const { state, dispatch } = useApp()
   const [prompt, setPrompt] = useState<Prompt>(null)
   const [starting, setStarting] = useState(false)
+  const [ending, setEnding] = useState(false)
   const trip = state.activeTrip
 
   if (!trip) {
@@ -105,6 +108,26 @@ export function ShopPage() {
         </section>
       )}
 
+      <button type="button" className="button-ghost button-wide" onClick={() => setEnding(true)}>
+        <Flag size={18} aria-hidden="true" /> End trip
+      </button>
+
+      {ending && (
+        <EndTripDialog
+          totals={totals}
+          onClose={() => setEnding(false)}
+          onDiscard={() => {
+            dispatch({ type: 'discardTrip' })
+            navigate('/')
+          }}
+          onEnd={() => {
+            const saved = totals.checkedCount > 0
+            dispatch({ type: 'endTrip', endedAt: new Date().toISOString() })
+            navigate(saved ? `/history/${trip.id}` : '/')
+          }}
+        />
+      )}
+
       {undoItem && <UndoBar itemName={undoItem.name} onUndo={() => dispatch({ type: 'undo' })} />}
 
       {prompt?.mode === 'offList' && (
@@ -114,12 +137,6 @@ export function ShopPage() {
           initialPriceCents={null}
           list={state.list}
           rules={rules}
-          nameField={(name, setName) => (
-            <div className="field">
-              <label htmlFor="off-list-name">Item</label>
-              <input id="off-list-name" className="input" value={name} onChange={(event) => setName(event.target.value)} autoFocus autoComplete="off" />
-            </div>
-          )}
           onConfirm={confirm}
           onClose={() => setPrompt(null)}
         />

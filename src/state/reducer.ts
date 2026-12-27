@@ -1,5 +1,8 @@
+import { computeTotals } from '../lib/budget'
 import { newId } from '../lib/id'
-import type { AppData, ListItem, Purchase } from '../types'
+import { normalizeName } from '../lib/names'
+import type { AppData, ItemMemory, ListItem, Purchase, TripRecord } from '../types'
+import { budgetRules } from './selectors'
 
 export interface ItemDraft {
   name: string
@@ -25,6 +28,8 @@ export type Action =
   | { type: 'uncheck'; id: string }
   | { type: 'addOffList'; item: ListItem }
   | { type: 'undo' }
+  | { type: 'endTrip'; endedAt: string }
+  | { type: 'discardTrip' }
 
 export function makeItem(draft: ItemDraft, offList = false): ListItem {
   return { id: newId(), ...draft, name: draft.name.trim(), offList, purchase: null }
@@ -110,5 +115,62 @@ export function reducer(state: AppData, action: Action): AppData {
         : state.list.filter((item) => item.id !== itemId)
       return { ...state, list, activeTrip: { ...trip, undo: null } }
     }
+
+    case 'endTrip':
+      return endTrip(state, action.endedAt)
+
+    case 'discardTrip':
+      if (!state.activeTrip) return state
+      return {
+        ...state,
+        activeTrip: null,
+        list: state.list.filter((item) => !item.offList).map((item) => ({ ...item, purchase: null })),
+      }
   }
+}
+
+/**
+ * Saves the trip to history, remembers each bought item's price, clears bought
+ * items from the list and keeps the rest for next time. A trip with nothing
+ * bought isn't worth a history entry, so it's just closed.
+ */
+function endTrip(state: AppData, endedAt: string): AppData {
+  const trip = state.activeTrip
+  if (!trip) return state
+  const bought = state.list.filter((item) => item.purchase)
+  const list = state.list.filter((item) => !item.purchase && !item.offList)
+  if (bought.length === 0) return { ...state, activeTrip: null, list }
+
+  const totals = computeTotals(bought, budgetRules(state, trip.budgetCents))
+  const record: TripRecord = {
+    id: trip.id,
+    startedAt: trip.startedAt,
+    endedAt,
+    budgetCents: trip.budgetCents,
+    subtotalCents: totals.subtotalCents,
+    taxCents: totals.taxCents,
+    spentCents: totals.spentCents,
+    items: bought.map((item) => ({
+      name: item.name,
+      quantity: item.purchase!.quantity,
+      unitPriceCents: item.purchase!.unitPriceCents,
+      taxable: item.taxable,
+      offList: item.offList,
+    })),
+  }
+
+  const memory = { ...state.memory }
+  for (const item of record.items) {
+    const key = normalizeName(item.name)
+    const entry: ItemMemory = {
+      name: item.name,
+      lastPriceCents: item.unitPriceCents,
+      lastBoughtAt: endedAt,
+      timesBought: (memory[key]?.timesBought ?? 0) + 1,
+      taxable: item.taxable,
+    }
+    memory[key] = entry
+  }
+
+  return { ...state, activeTrip: null, list, history: [record, ...state.history], memory }
 }

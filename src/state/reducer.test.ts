@@ -85,3 +85,52 @@ describe('trip actions', () => {
     expect(state.list[0].purchase).toBeNull()
   })
 })
+
+describe('ending a trip', () => {
+  function tripWithMilkBought() {
+    let state = reducer(withItems(milk, eggs), { type: 'startTrip', id: 't1', startedAt: '2026-12-27T10:00:00Z', budgetCents: 8000 })
+    state = reducer(state, { type: 'checkOff', id: state.list[0].id, purchase: { unitPriceCents: 429, quantity: 2 } })
+    const flowers = { ...makeItem({ ...milk, name: 'Flowers' }), purchase: { unitPriceCents: 599, quantity: 1 } }
+    return reducer(state, { type: 'addOffList', item: flowers })
+  }
+
+  it('saves the trip with totals and its items', () => {
+    const state = reducer(tripWithMilkBought(), { type: 'endTrip', endedAt: '2026-12-27T11:00:00Z' })
+    expect(state.activeTrip).toBeNull()
+    expect(state.history).toHaveLength(1)
+    expect(state.history[0]).toMatchObject({ id: 't1', budgetCents: 8000, spentCents: 1457 })
+    expect(state.history[0].items.map((item) => [item.name, item.offList])).toEqual([
+      ['Milk', false],
+      ['Flowers', true],
+    ])
+  })
+
+  it('keeps unchecked items on the list and clears bought ones', () => {
+    const state = reducer(tripWithMilkBought(), { type: 'endTrip', endedAt: '2026-12-27T11:00:00Z' })
+    expect(state.list.map((item) => item.name)).toEqual(['Eggs'])
+  })
+
+  it('remembers the last price paid for autocomplete', () => {
+    const state = reducer(tripWithMilkBought(), { type: 'endTrip', endedAt: '2026-12-27T11:00:00Z' })
+    expect(state.memory['milk']).toMatchObject({ name: 'Milk', lastPriceCents: 429, timesBought: 1 })
+    expect(state.memory['flowers'].lastPriceCents).toBe(599)
+  })
+
+  it('closes a trip with nothing bought without saving it', () => {
+    let state = reducer(withItems(milk), { type: 'startTrip', id: 't1', startedAt: '2026-12-27T10:00:00Z', budgetCents: 8000 })
+    state = reducer(state, { type: 'endTrip', endedAt: '2026-12-27T11:00:00Z' })
+    expect(state.activeTrip).toBeNull()
+    expect(state.history).toHaveLength(0)
+    expect(state.list).toHaveLength(1)
+  })
+
+  it('discarding a trip unchecks everything and drops off-list items', () => {
+    const state = reducer(tripWithMilkBought(), { type: 'discardTrip' })
+    expect(state.activeTrip).toBeNull()
+    expect(state.history).toHaveLength(0)
+    expect(state.list.map((item) => [item.name, item.purchase])).toEqual([
+      ['Milk', null],
+      ['Eggs', null],
+    ])
+  })
+})

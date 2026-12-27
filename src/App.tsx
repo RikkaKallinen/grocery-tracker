@@ -2,16 +2,19 @@ import { useEffect } from 'react'
 import { Brand } from './components/layout/Brand'
 import { Nav } from './components/layout/Nav'
 import { applyAppearance } from './lib/appearance'
+import { HistoryPage } from './pages/HistoryPage'
 import { ListPage } from './pages/ListPage'
 import { PlaceholderPage } from './pages/PlaceholderPage'
 import { ShopPage } from './pages/ShopPage'
+import { TripPage } from './pages/TripPage'
 import { usePath } from './router'
 import { useApp } from './state/context'
 
 function Page({ path }: { path: string }) {
   if (path === '/') return <ListPage />
   if (path === '/shop') return <ShopPage />
-  if (path.startsWith('/history')) return <PlaceholderPage title="History" />
+  if (path === '/history') return <HistoryPage />
+  if (path.startsWith('/history/')) return <TripPage tripId={decodeURIComponent(path.slice('/history/'.length))} />
   if (path === '/settings') return <PlaceholderPage title="Settings" />
   return <PlaceholderPage title="Not found" />
 }

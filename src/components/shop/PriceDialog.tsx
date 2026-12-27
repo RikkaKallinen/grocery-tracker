@@ -1,9 +1,10 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useState, type FormEvent } from 'react'
 import { checkOverBudget, type BudgetRules } from '../../lib/budget'
 import { formatCents, type Cents } from '../../lib/money'
 import type { ListItem } from '../../types'
 import { CentsInput } from '../ui/CentsInput'
 import { Dialog } from '../ui/Dialog'
+import { NameInput } from '../ui/NameInput'
 import { QuantityStepper } from '../ui/QuantityStepper'
 
 export interface PriceResult {
@@ -21,8 +22,6 @@ interface PriceDialogProps {
   initialPriceCents: Cents | null
   list: ListItem[]
   rules: BudgetRules
-  /** Rendered under the price, e.g. the name field for off-list items. */
-  nameField?: (name: string, setName: (name: string) => void) => ReactNode
   onConfirm: (result: PriceResult) => void
   onUncheck?: () => void
   onClose: () => void
@@ -31,12 +30,14 @@ interface PriceDialogProps {
 const TITLES = { check: 'Check off', edit: 'Edit price', offList: 'Add item not on list' } as const
 
 export function PriceDialog(props: PriceDialogProps) {
-  const { mode, item, initialPriceCents, list, rules, nameField, onConfirm, onUncheck, onClose } = props
+  const { mode, item, initialPriceCents, list, rules, onConfirm, onUncheck, onClose } = props
   const id = useId()
   const [name, setName] = useState(item.name)
   const [quantity, setQuantity] = useState(item.purchase?.quantity ?? item.quantity)
   const [price, setPrice] = useState<Cents | null>(initialPriceCents)
   const [taxable, setTaxable] = useState(item.taxable)
+  // Set when the user confirms an item that would take the trip over budget.
+  const [askingCover, setAskingCover] = useState(false)
 
   const canConfirm = price !== null && name.trim() !== ''
   const lineTotal = (price ?? 0) * quantity
@@ -46,15 +47,65 @@ export function PriceDialog(props: PriceDialogProps) {
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (price === null || !canConfirm) return
+    if (check?.kind === 'pushes-over' && !askingCover) {
+      // Not a block: a pause to check the bank before going over.
+      setAskingCover(true)
+      return
+    }
     onConfirm({ name: name.trim(), quantity, unitPriceCents: price, taxable })
   }
 
   const confirmLabel = mode === 'edit' ? 'Save' : `Add ${formatCents(lineTotal)}`
 
+  if (askingCover && check?.kind === 'pushes-over') {
+    return (
+      <Dialog title="This goes over budget" onClose={onClose}>
+        <form className="dialog-form" onSubmit={handleSubmit}>
+          <p className="notice notice-over">
+            {name.trim()} puts this trip {formatCents(check.overByCents)} over budget.
+          </p>
+          <p>
+            Do you have {formatCents(check.overByCents)} in another pocket to cover it without short-changing the rest
+            of your budget?
+          </p>
+          <div className="dialog-actions">
+            <button type="button" className="button-ghost" onClick={() => setAskingCover(false)}>
+              Back
+            </button>
+            <span className="spacer" />
+            <button type="button" className="button-ghost" onClick={onClose}>
+              {mode === 'edit' ? 'Cancel' : 'Put it back'}
+            </button>
+            <button type="submit" className="button-primary button-confirm" autoFocus>
+              {mode === 'edit' ? 'Yes, save' : 'Yes, add it'}
+            </button>
+          </div>
+        </form>
+      </Dialog>
+    )
+  }
+
   return (
     <Dialog title={mode === 'offList' ? TITLES.offList : `${TITLES[mode]}: ${item.name}`} onClose={onClose}>
       <form className="dialog-form" onSubmit={handleSubmit}>
-        {nameField?.(name, setName)}
+        {mode === 'offList' && (
+          <div className="field">
+            <label htmlFor={`${id}-name`}>Item</label>
+            <NameInput
+              id={`${id}-name`}
+              value={name}
+              onChange={setName}
+              onPick={(known) => {
+                // Picking something bought before fills in what was paid last time.
+                setName(known.name)
+                setPrice(known.lastPriceCents)
+                setTaxable(known.taxable)
+              }}
+              autoFocus
+              placeholder="What did you grab?"
+            />
+          </div>
+        )}
 
         <div className="field">
           <label htmlFor={`${id}-price`}>Price each</label>

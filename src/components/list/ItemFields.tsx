@@ -1,6 +1,9 @@
 import { useId } from 'react'
+import { normalizeName } from '../../lib/names'
+import { useApp } from '../../state/context'
 import type { ItemDraft } from '../../state/reducer'
 import { CentsInput } from '../ui/CentsInput'
+import { NameInput } from '../ui/NameInput'
 import { QuantityStepper } from '../ui/QuantityStepper'
 
 interface ItemFieldsProps {
@@ -12,6 +15,7 @@ interface ItemFieldsProps {
 /** Name, quantity and estimate fields, shared by the add form and the edit dialog. */
 export function ItemFields({ draft, onChange, autoFocusName }: ItemFieldsProps) {
   const id = useId()
+  const { state } = useApp()
   // Partial<ItemDraft> means "any subset of the fields", handy for one-field updates.
   const set = (patch: Partial<ItemDraft>) => onChange({ ...draft, ...patch })
 
@@ -19,15 +23,17 @@ export function ItemFields({ draft, onChange, autoFocusName }: ItemFieldsProps) 
     <div className="item-fields">
       <div className="field field-name">
         <label htmlFor={`${id}-name`}>Item</label>
-        <input
+        <NameInput
           id={`${id}-name`}
-          className="input"
           value={draft.name}
-          onChange={(event) => set({ name: event.target.value })}
+          onChange={(name) => {
+            // Typing a name we've bought before fills in its last price, if there's no estimate yet.
+            const known = state.memory[normalizeName(name)]
+            set(known && draft.estimateCents === null ? { name, estimateCents: known.lastPriceCents, taxable: known.taxable } : { name })
+          }}
+          onPick={(known) => set({ name: known.name, estimateCents: known.lastPriceCents, taxable: known.taxable })}
           placeholder="e.g. Mandarin orange chicken"
-          autoComplete="off"
           autoFocus={autoFocusName}
-          required
         />
       </div>
       <div className="field">

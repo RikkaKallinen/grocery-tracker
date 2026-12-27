@@ -49,7 +49,10 @@ export function StartTripDialog({ onClose }: { onClose: () => void }) {
         {overBy > 0 && (
           <p className="notice notice-over" role="alert">
             <AlertTriangle size={18} aria-hidden="true" />
-            Your list is already projected {formatCents(overBy)} over this budget.
+            <span>
+              Your list is already projected {formatCents(overBy)} over this budget. Check you have that in another
+              pocket, or trim the list.
+            </span>
           </p>
         )}
 
