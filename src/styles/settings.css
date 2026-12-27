@@ -1,0 +1,94 @@
+.settings-card {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+}
+
+.settings-card:hover {
+  border-color: var(--border);
+  box-shadow: none;
+}
+
+.settings-grid {
+  display: grid;
+  gap: 16px;
+}
+
+@media (min-width: 640px) {
+  .settings-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.settings-group {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+
+.field-narrow {
+  width: min(220px, 100%);
+}
+
+.field-error {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--over-ink);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--over);
+}
+
+.swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* data-accent on the button scopes --accent to that swatch. */
+.swatch {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  background: linear-gradient(135deg, var(--accent), color-mix(in srgb, var(--accent) 50%, black));
+  color: var(--accent-text);
+  transition: var(--fade);
+}
+
+.swatch[aria-checked='true'] {
+  border-color: var(--text);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.swatch[data-accent='purple'] { --accent: #a78bfa; }
+.swatch[data-accent='teal'] { --accent: #2dd4bf; }
+.swatch[data-accent='green'] { --accent: #4ade80; }
+.swatch[data-accent='orange'] { --accent: #fb923c; }
+.swatch[data-accent='pink'] { --accent: #f472b6; }
+.swatch[data-accent='red'] { --accent: #ef4444; }
+
+/* ---------- Accessibility helpers ---------- */
+.skip-link {
+  position: absolute;
+  z-index: 100;
+  left: 12px;
+  top: -60px;
+  padding: 10px 16px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  top: 12px;
+}
+
+.main:focus {
+  outline: none;
+}

@@ -16,7 +16,10 @@ export function Dialog({ title, onClose, children }: DialogProps) {
 
   useEffect(() => {
     const dialog = ref.current
+    // Remember what had focus (the button that opened us) and hand it back on unmount.
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
     if (dialog && !dialog.open) dialog.showModal()
+    return () => opener?.focus()
   }, [])
 
   return (

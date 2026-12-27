@@ -50,6 +50,12 @@ export function ItemFields({ draft, onChange, autoFocusName }: ItemFieldsProps) 
           placeholder="Optional"
         />
       </div>
+      {state.settings.taxEnabled && (
+        <label className="check-row field-name">
+          <input type="checkbox" checked={draft.taxable} onChange={(event) => set({ taxable: event.target.checked })} />
+          Taxable
+        </label>
+      )}
     </div>
   )
 }

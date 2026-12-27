@@ -1,7 +1,7 @@
 import { computeTotals } from '../lib/budget'
 import { newId } from '../lib/id'
 import { normalizeName } from '../lib/names'
-import type { AppData, ItemMemory, ListItem, Purchase, TripRecord } from '../types'
+import type { AppData, ItemMemory, ListItem, Purchase, Settings, TripRecord } from '../types'
 import { budgetRules } from './selectors'
 
 export interface ItemDraft {
@@ -30,6 +30,7 @@ export type Action =
   | { type: 'undo' }
   | { type: 'endTrip'; endedAt: string }
   | { type: 'discardTrip' }
+  | { type: 'updateSettings'; patch: Partial<Settings> }
 
 export function makeItem(draft: ItemDraft, offList = false): ListItem {
   return { id: newId(), ...draft, name: draft.name.trim(), offList, purchase: null }
@@ -118,6 +119,9 @@ export function reducer(state: AppData, action: Action): AppData {
 
     case 'endTrip':
       return endTrip(state, action.endedAt)
+
+    case 'updateSettings':
+      return { ...state, settings: { ...state.settings, ...action.patch } }
 
     case 'discardTrip':
       if (!state.activeTrip) return state

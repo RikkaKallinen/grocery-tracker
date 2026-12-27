@@ -134,3 +134,10 @@ describe('ending a trip', () => {
     ])
   })
 })
+
+describe('settings', () => {
+  it('merges a partial update', () => {
+    const state = reducer(emptyData(), { type: 'updateSettings', patch: { taxEnabled: true, taxRatePercent: 7.375 } })
+    expect(state.settings).toMatchObject({ taxEnabled: true, taxRatePercent: 7.375, defaultBudgetCents: 10000 })
+  })
+})
