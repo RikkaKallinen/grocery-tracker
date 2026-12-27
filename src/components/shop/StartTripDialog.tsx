@@ -8,11 +8,18 @@ import { useApp } from '../../state/context'
 import { budgetRules, suggestedBudget } from '../../state/selectors'
 import { CentsInput } from '../ui/CentsInput'
 import { Dialog } from '../ui/Dialog'
+import { StorePicker, type StoreChoice } from './StorePicker'
 
 export function StartTripDialog({ onClose }: { onClose: () => void }) {
   const { state, dispatch } = useApp()
   const id = useId()
   const [budgetCents, setBudgetCents] = useState<number>(suggestedBudget(state))
+  // Preselect the store from last time; with no stores yet, start by typing one.
+  const lastStore = state.stores.find((store) => store.id === state.lastStoreId) ?? state.stores[0]
+  const [store, setStore] = useState<StoreChoice>(
+    lastStore ? { kind: 'existing', storeId: lastStore.id } : { kind: 'new', name: '' },
+  )
+  const storeReady = store.kind === 'existing' || store.name.trim() !== ''
 
   // Before the trip nothing is checked off, so the projection is just the estimates.
   const unchecked = state.list.map((item) => ({ ...item, purchase: null }))
@@ -21,8 +28,17 @@ export function StartTripDialog({ onClose }: { onClose: () => void }) {
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
-    if (budgetCents <= 0) return
-    dispatch({ type: 'startTrip', id: newId(), startedAt: new Date().toISOString(), budgetCents })
+    if (budgetCents <= 0 || !storeReady) return
+    let storeId: string
+    if (store.kind === 'existing') {
+      storeId = store.storeId
+    } else {
+      // Typing a name you already have reuses that store instead of making a duplicate.
+      const match = state.stores.find((entry) => entry.name.toLowerCase() === store.name.trim().toLowerCase())
+      storeId = match?.id ?? newId()
+      if (!match) dispatch({ type: 'addStore', id: storeId, name: store.name })
+    }
+    dispatch({ type: 'startTrip', id: newId(), startedAt: new Date().toISOString(), budgetCents, storeId })
     onClose()
     navigate('/shop')
   }
@@ -31,8 +47,15 @@ export function StartTripDialog({ onClose }: { onClose: () => void }) {
     <Dialog title="Start shopping" onClose={onClose}>
       <form className="dialog-form" onSubmit={handleSubmit}>
         <div className="field">
+          <span id={`${id}-label`} className="field-label">
+            Where are you shopping?
+          </span>
+          <StorePicker id={id} stores={state.stores} value={store} onChange={setStore} />
+        </div>
+
+        <div className="field">
           <label htmlFor={`${id}-budget`}>This trip's budget</label>
-          <CentsInput id={`${id}-budget`} value={budgetCents} onChange={(value) => setBudgetCents(value ?? 0)} large autoFocus />
+          <CentsInput id={`${id}-budget`} value={budgetCents} onChange={(value) => setBudgetCents(value ?? 0)} large />
         </div>
 
         <div className="projection">
@@ -61,7 +84,7 @@ export function StartTripDialog({ onClose }: { onClose: () => void }) {
           <button type="button" className="button-ghost" onClick={onClose}>
             Cancel
           </button>
-          <button type="submit" className="button-primary" disabled={budgetCents <= 0}>
+          <button type="submit" className="button-primary" disabled={budgetCents <= 0 || !storeReady}>
             {overBy > 0 ? 'Start anyway' : 'Start trip'}
           </button>
         </div>

@@ -25,6 +25,7 @@ export function TripPage({ tripId }: { tripId: string }) {
       </Link>
       <header className="page-header">
         <p className="label">
+          {trip.storeName && `${trip.storeName} · `}
           {formatDay(trip.endedAt)} · {formatTime(trip.startedAt)}–{formatTime(trip.endedAt)}
         </p>
         <h1>Trip summary</h1>

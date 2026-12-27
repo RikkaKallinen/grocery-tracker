@@ -26,7 +26,8 @@
   margin: 0 -16px;
   padding: 12px 16px;
   padding-top: max(12px, env(safe-area-inset-top));
-  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  /* Solid so list text scrolling underneath never shows through. */
+  background: var(--surface);
   border-bottom: 2px solid color-mix(in srgb, var(--state) 45%, var(--border));
   box-shadow: 0 8px 24px -12px color-mix(in srgb, var(--state) 40%, transparent);
   transition: var(--fade);

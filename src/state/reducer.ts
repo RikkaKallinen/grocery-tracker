@@ -25,8 +25,11 @@ export type Action =
   | { type: 'updateItem'; id: string; draft: ItemDraft }
   | { type: 'deleteItem'; id: string }
   | { type: 'moveItem'; id: string; offset: -1 | 1 }
-  | { type: 'moveCategory'; category: Category; offset: -1 | 1; visible: Category[] }
-  | { type: 'startTrip'; id: string; startedAt: string; budgetCents: number }
+  | { type: 'moveCategory'; storeId: string | null; category: Category; offset: -1 | 1; visible: Category[] }
+  | { type: 'addStore'; id: string; name: string }
+  | { type: 'resetStoreLayout'; storeId: string }
+  | { type: 'deleteStore'; storeId: string }
+  | { type: 'startTrip'; id: string; startedAt: string; budgetCents: number; storeId: string }
   | { type: 'checkOff'; id: string; purchase: Purchase }
   | { type: 'updatePurchase'; id: string; purchase: Purchase }
   | { type: 'uncheck'; id: string }
@@ -80,13 +83,39 @@ export function reducer(state: AppData, action: Action): AppData {
       }))
     }
 
-    case 'moveCategory':
+    case 'moveCategory': {
+      const { storeId, category, offset, visible } = action
+      const store = state.stores.find((entry) => entry.id === storeId)
+      if (store) {
+        const categoryOrder = moveCategory(store.categoryOrder, category, offset, visible)
+        return { ...state, stores: state.stores.map((entry) => (entry === store ? { ...entry, categoryOrder } : entry)) }
+      }
+      const categoryOrder = moveCategory(state.settings.categoryOrder, category, offset, visible)
+      return { ...state, settings: { ...state.settings, categoryOrder } }
+    }
+
+    case 'addStore': {
+      const name = action.name.trim()
+      if (!name) return state
+      // A new store starts from the default layout; arrange it during the first trip there.
+      const store = { id: action.id, name, categoryOrder: [...state.settings.categoryOrder] }
+      return { ...state, stores: [...state.stores, store] }
+    }
+
+    case 'resetStoreLayout':
       return {
         ...state,
-        settings: {
-          ...state.settings,
-          categoryOrder: moveCategory(state.settings.categoryOrder, action.category, action.offset, action.visible),
-        },
+        stores: state.stores.map((store) =>
+          store.id === action.storeId ? { ...store, categoryOrder: [...state.settings.categoryOrder] } : store,
+        ),
+      }
+
+    case 'deleteStore':
+      if (state.activeTrip?.storeId === action.storeId) return state
+      return {
+        ...state,
+        stores: state.stores.filter((store) => store.id !== action.storeId),
+        lastStoreId: state.lastStoreId === action.storeId ? null : state.lastStoreId,
       }
 
     case 'deleteItem':
@@ -113,8 +142,15 @@ export function reducer(state: AppData, action: Action): AppData {
       if (state.activeTrip) return state
       return {
         ...state,
-        activeTrip: { id: action.id, startedAt: action.startedAt, budgetCents: action.budgetCents, undo: null },
+        activeTrip: {
+          id: action.id,
+          startedAt: action.startedAt,
+          budgetCents: action.budgetCents,
+          storeId: action.storeId,
+          undo: null,
+        },
         lastBudgetCents: action.budgetCents,
+        lastStoreId: action.storeId,
         list: state.list.map((item) => ({ ...item, purchase: null })),
       }
 
@@ -198,6 +234,8 @@ function endTrip(state: AppData, endedAt: string): AppData {
     subtotalCents: totals.subtotalCents,
     taxCents: totals.taxCents,
     spentCents: totals.spentCents,
+    storeId: trip.storeId,
+    storeName: state.stores.find((store) => store.id === trip.storeId)?.name ?? null,
     items: bought.map((item) => ({
       name: item.name,
       quantity: item.purchase!.quantity,

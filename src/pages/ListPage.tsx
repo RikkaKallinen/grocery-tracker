@@ -11,6 +11,7 @@ import { EmptyState } from '../components/ui/EmptyState'
 import { estimateFor } from '../lib/budget'
 import { groupByCategory } from '../lib/categories'
 import { useApp } from '../state/context'
+import { layoutFor, listStoreId, storeById } from '../state/selectors'
 
 const MODES = [
   { value: 'edit', label: 'Edit' },
@@ -25,7 +26,9 @@ export function ListPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
   const editing = state.list.find((item) => item.id === editingId)
-  const groups = groupByCategory(state.list, state.settings.categoryOrder)
+  const storeId = listStoreId(state)
+  const store = storeById(state, storeId)
+  const groups = groupByCategory(state.list, layoutFor(state, storeId))
   const visible = groups.map((group) => group.category)
   const reordering = mode === 'reorder'
 
@@ -36,7 +39,7 @@ export function ListPage() {
         <h1>Your list</h1>
       </header>
 
-      <ListSummary items={state.list} groups={groups} tripActive={state.activeTrip !== null} onStart={() => setStarting(true)} />
+      <ListSummary items={state.list} tripActive={state.activeTrip !== null} onStart={() => setStarting(true)} />
 
       <AddItemForm onAdd={(draft) => dispatch({ type: 'addItem', draft })} />
 
@@ -52,7 +55,9 @@ export function ListPage() {
           </div>
           {reordering && (
             <p className="field-hint arrange-hint">
-              Move sections to match your store's aisles, and items within a section. Shopping mode follows this order.
+              {store
+                ? `Sections follow ${store.name}'s aisles. Move them to match the store, and move items within a section.`
+                : "Move sections to match your store's aisles, and items within a section. Shopping mode follows this order."}
             </p>
           )}
           <div className="category-stack">
@@ -65,7 +70,7 @@ export function ListPage() {
                 move={
                   reordering
                     ? {
-                        onMove: (offset) => dispatch({ type: 'moveCategory', category: group.category, offset, visible }),
+                        onMove: (offset) => dispatch({ type: 'moveCategory', storeId, category: group.category, offset, visible }),
                         isFirst: groupIndex === 0,
                         isLast: groupIndex === groups.length - 1,
                       }

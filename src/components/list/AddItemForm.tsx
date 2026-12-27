@@ -21,7 +21,7 @@ export function AddItemForm({ onAdd }: { onAdd: (draft: ItemDraft) => void }) {
         onChange={setDraft}
         compact
         nameAction={
-          <button type="submit" className="button-primary add-button" disabled={!draft.name.trim()} aria-label="Add to list">
+          <button type="submit" className="button-special add-button" disabled={!draft.name.trim()} aria-label="Add to list">
             <Plus size={20} aria-hidden="true" />
           </button>
         }

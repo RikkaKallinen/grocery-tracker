@@ -1,19 +1,20 @@
-import { Tag } from 'lucide-react'
 import { useId, type ReactNode } from 'react'
 import { normalizeName } from '../../lib/names'
+import { priceStats } from '../../lib/priceStats'
 import { useApp } from '../../state/context'
 import type { ItemDraft } from '../../state/reducer'
-import { categoryFor } from '../../state/selectors'
+import { categoryFor, lastPriceFor, listStoreId } from '../../state/selectors'
 import { CategoryPicker } from '../ui/CategoryPicker'
 import { CentsInput } from '../ui/CentsInput'
 import { NameInput } from '../ui/NameInput'
+import { PriceStatsLine } from '../ui/PriceStatsLine'
 import { QuantityStepper } from '../ui/QuantityStepper'
 
 interface ItemFieldsProps {
   draft: ItemDraft
   onChange: (draft: ItemDraft) => void
   autoFocusName?: boolean
-  /** The quick-add form's button: beside the name on phones, at the end of the row on wide screens. */
+  /** Shown beside the name field, e.g. the add button in the quick-add form. */
   nameAction?: ReactNode
   /** Visually hide labels where placeholders make the fields obvious. */
   compact?: boolean
@@ -27,6 +28,8 @@ export function ItemFields({ draft, onChange, autoFocusName, nameAction, compact
   const set = (patch: Partial<ItemDraft>) => onChange({ ...draft, ...patch })
   const labelClass = compact ? 'visually-hidden' : undefined
   const hasName = draft.name.trim() !== ''
+  const storeId = listStoreId(state)
+  const stats = hasName ? priceStats(state.history, draft.name, storeId) : null
 
   return (
     <div className={compact ? 'item-fields is-compact' : 'item-fields'}>
@@ -34,21 +37,26 @@ export function ItemFields({ draft, onChange, autoFocusName, nameAction, compact
         <label htmlFor={`${id}-name`} className={labelClass}>
           Item
         </label>
-        <NameInput
-          id={`${id}-name`}
-          value={draft.name}
-          onChange={(name) => {
-            // Typing a name we've bought before fills in its last price, if there's no estimate yet.
-            const known = state.memory[normalizeName(name)]
-            set(known && draft.estimateCents === null ? { name, estimateCents: known.lastPriceCents, taxable: known.taxable } : { name })
-          }}
-          onPick={(known) => set({ name: known.name, estimateCents: known.lastPriceCents, taxable: known.taxable })}
-          placeholder={compact ? 'Add an item…' : 'e.g. Mandarin orange chicken'}
-          autoFocus={autoFocusName}
-        />
+        <div className="name-row">
+          <NameInput
+            id={`${id}-name`}
+            value={draft.name}
+            onChange={(name) => {
+              // Typing a name we've bought before fills in its last price, if there's no estimate yet.
+              // Prefers what you paid at the store your list is sorted for.
+              const known = state.memory[normalizeName(name)]
+              const lastPrice = known ? lastPriceFor(state, name, storeId) : null
+              set(known && draft.estimateCents === null ? { name, estimateCents: lastPrice, taxable: known.taxable } : { name })
+            }}
+            onPick={(known) =>
+              set({ name: known.name, estimateCents: lastPriceFor(state, known.name, storeId), taxable: known.taxable })
+            }
+            placeholder={compact ? 'Add an item…' : 'e.g. Mandarin orange chicken'}
+            autoFocus={autoFocusName}
+          />
+          {nameAction}
+        </div>
       </div>
-
-      {nameAction && <div className="field-action">{nameAction}</div>}
 
       <div className="details-row">
         <div className="field">
@@ -69,12 +77,7 @@ export function ItemFields({ draft, onChange, autoFocusName, nameAction, compact
             placeholder={compact ? 'Est. $' : 'Optional'}
           />
         </div>
-        {compact && !hasName ? (
-          // Holds the pill's place so the row doesn't jump when the guess appears.
-          <span className="category-pill is-placeholder" aria-hidden="true">
-            <Tag size={16} /> Category
-          </span>
-        ) : (
+        {(hasName || !compact) && (
           <div className="field field-category">
             <label htmlFor={`${id}-cat`} className={labelClass}>
               Category
@@ -88,6 +91,8 @@ export function ItemFields({ draft, onChange, autoFocusName, nameAction, compact
           </div>
         )}
       </div>
+
+      {stats && <PriceStatsLine stats={stats} preferStore />}
 
       {state.settings.taxEnabled && (
         <label className="check-row">

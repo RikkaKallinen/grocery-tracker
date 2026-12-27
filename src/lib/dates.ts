@@ -8,3 +8,9 @@ export function formatDay(iso: string): string {
 export function formatTime(iso: string): string {
   return time.format(new Date(iso))
 }
+
+const short = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' })
+
+export function formatShortDay(iso: string): string {
+  return short.format(new Date(iso))
+}

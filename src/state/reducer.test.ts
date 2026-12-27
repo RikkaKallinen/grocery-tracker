@@ -35,7 +35,7 @@ describe('list actions', () => {
 })
 
 describe('trip actions', () => {
-  const start = { type: 'startTrip', id: 't1', startedAt: '2026-12-27T10:00:00Z', budgetCents: 8000 } as const
+  const start = { type: 'startTrip', id: 't1', startedAt: '2026-12-27T10:00:00Z', budgetCents: 8000, storeId: 'tj' } as const
 
   function shopping() {
     return reducer(withItems(milk, eggs), start)
@@ -88,7 +88,7 @@ describe('trip actions', () => {
 
 describe('ending a trip', () => {
   function tripWithMilkBought() {
-    let state = reducer(withItems(milk, eggs), { type: 'startTrip', id: 't1', startedAt: '2026-12-27T10:00:00Z', budgetCents: 8000 })
+    let state = reducer(withItems(milk, eggs), { type: 'startTrip', id: 't1', startedAt: '2026-12-27T10:00:00Z', budgetCents: 8000, storeId: 'tj' })
     state = reducer(state, { type: 'checkOff', id: state.list[0].id, purchase: { unitPriceCents: 429, quantity: 2 } })
     const flowers = { ...makeItem({ ...milk, name: 'Flowers', category: 'produce' }), purchase: { unitPriceCents: 599, quantity: 1 } }
     return reducer(state, { type: 'addOffList', item: flowers })
@@ -117,7 +117,7 @@ describe('ending a trip', () => {
   })
 
   it('closes a trip with nothing bought without saving it', () => {
-    let state = reducer(withItems(milk), { type: 'startTrip', id: 't1', startedAt: '2026-12-27T10:00:00Z', budgetCents: 8000 })
+    let state = reducer(withItems(milk), { type: 'startTrip', id: 't1', startedAt: '2026-12-27T10:00:00Z', budgetCents: 8000, storeId: 'tj' })
     state = reducer(state, { type: 'endTrip', endedAt: '2026-12-27T11:00:00Z' })
     expect(state.activeTrip).toBeNull()
     expect(state.history).toHaveLength(0)
@@ -177,8 +177,40 @@ describe('categories', () => {
   })
 
   it('reorders sections in the store layout', () => {
-    const state = reducer(withItems(milk, apples), { type: 'moveCategory', category: 'dairy', offset: -1, visible: ['produce', 'dairy'] })
+    const state = reducer(withItems(milk, apples), { type: 'moveCategory', storeId: null, category: 'dairy', offset: -1, visible: ['produce', 'dairy'] })
     const order = state.settings.categoryOrder
     expect(order.indexOf('dairy')).toBeLessThan(order.indexOf('produce'))
+  })
+})
+
+describe('stores', () => {
+  function withStore() {
+    return reducer(withItems(milk), { type: 'addStore', id: 'tj', name: " Trader Joe's " })
+  }
+
+  it('adds a store with a copy of the default layout', () => {
+    const state = withStore()
+    expect(state.stores).toEqual([{ id: 'tj', name: "Trader Joe's", categoryOrder: state.settings.categoryOrder }])
+    expect(state.stores[0].categoryOrder).not.toBe(state.settings.categoryOrder)
+  })
+
+  it('remembers the store of the last trip and saves its name in history', () => {
+    let state = reducer(withStore(), { type: 'startTrip', id: 't1', startedAt: '2026-12-27T10:00:00Z', budgetCents: 5000, storeId: 'tj' })
+    expect(state.lastStoreId).toBe('tj')
+    state = reducer(state, { type: 'checkOff', id: state.list[0].id, purchase: { unitPriceCents: 399, quantity: 1 } })
+    state = reducer(state, { type: 'endTrip', endedAt: '2026-12-27T11:00:00Z' })
+    expect(state.history[0]).toMatchObject({ storeId: 'tj', storeName: "Trader Joe's" })
+  })
+
+  it("arranges a store's sections without touching the default layout", () => {
+    const state = reducer(withStore(), { type: 'moveCategory', storeId: 'tj', category: 'dairy', offset: -1, visible: ['produce', 'dairy'] })
+    expect(state.stores[0].categoryOrder.indexOf('dairy')).toBeLessThan(state.stores[0].categoryOrder.indexOf('produce'))
+    expect(state.settings.categoryOrder.indexOf('produce')).toBe(0)
+  })
+
+  it('will not delete the store of the trip in progress', () => {
+    const shopping = reducer(withStore(), { type: 'startTrip', id: 't1', startedAt: '2026-12-27T10:00:00Z', budgetCents: 5000, storeId: 'tj' })
+    expect(reducer(shopping, { type: 'deleteStore', storeId: 'tj' })).toBe(shopping)
+    expect(reducer(withStore(), { type: 'deleteStore', storeId: 'tj' }).stores).toEqual([])
   })
 })

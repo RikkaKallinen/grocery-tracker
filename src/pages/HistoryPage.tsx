@@ -29,7 +29,10 @@ export function HistoryPage() {
             return (
               <li key={trip.id}>
                 <Link to={`/history/${trip.id}`} className="card history-row">
-                  <span className="history-date">{formatDay(trip.endedAt)}</span>
+                  <span className="history-date">
+                    {formatDay(trip.endedAt)}
+                    {trip.storeName && <span className="history-store">{trip.storeName}</span>}
+                  </span>
                   <span className="history-figures">
                     <span>
                       <span className="label">Spent</span>

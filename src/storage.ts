@@ -1,5 +1,5 @@
 import { DEFAULT_CATEGORY_ORDER, guessCategory, isCategory, normalizeCategoryOrder } from './lib/categories'
-import type { AppData, ListItem, Settings } from './types'
+import type { AppData, ListItem, Settings, Store, TripRecord } from './types'
 
 /**
  * The only module that touches localStorage, so a backend can replace it later.
@@ -7,8 +7,10 @@ import type { AppData, ListItem, Settings } from './types'
  *
  * v1 → v2: list items gained `category`, data gained `categoryOverrides`,
  * settings gained `categoryOrder`.
+ * v2 → v3: data gained `stores` and `lastStoreId`; trips gained `storeId`
+ * (and saved trips `storeName`).
  */
-export const STORAGE_VERSION = 2
+export const STORAGE_VERSION = 3
 export const STORAGE_KEY = 'grocery-tracker'
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -30,6 +32,8 @@ export function emptyData(): AppData {
     memory: {},
     lastBudgetCents: null,
     categoryOverrides: {},
+    stores: [],
+    lastStoreId: null,
     settings: { ...DEFAULT_SETTINGS },
   }
 }
@@ -44,11 +48,21 @@ function withCategory(item: StoredItem): ListItem {
 export function migrate(raw: unknown): AppData {
   if (typeof raw !== 'object' || raw === null || !('version' in raw)) return emptyData()
   const stored = raw as Partial<Omit<AppData, 'version' | 'list'>> & { version: number; list?: StoredItem[] }
-  if (stored.version !== 1 && stored.version !== STORAGE_VERSION) return emptyData()
+  if (![1, 2, STORAGE_VERSION].includes(stored.version)) return emptyData()
 
   const base = emptyData()
   const settings = { ...base.settings, ...stored.settings }
-  const activeTrip = stored.activeTrip ?? null
+  const storedTrip = stored.activeTrip ?? null
+  const activeTrip = storedTrip && { ...storedTrip, storeId: storedTrip.storeId ?? null }
+  const history: TripRecord[] = (stored.history ?? []).map((trip) => ({
+    ...trip,
+    storeId: trip.storeId ?? null,
+    storeName: trip.storeName ?? null,
+  }))
+  const stores: Store[] = (stored.stores ?? []).map((store) => ({
+    ...store,
+    categoryOrder: normalizeCategoryOrder(store.categoryOrder),
+  }))
   return {
     ...base,
     ...stored,
@@ -58,6 +72,9 @@ export function migrate(raw: unknown): AppData {
     activeTrip: activeTrip?.undo?.previous
       ? { ...activeTrip, undo: { ...activeTrip.undo, previous: withCategory(activeTrip.undo.previous) } }
       : activeTrip,
+    history,
+    stores,
+    lastStoreId: stores.some((store) => store.id === stored.lastStoreId) ? (stored.lastStoreId ?? null) : null,
     categoryOverrides: stored.categoryOverrides ?? {},
     settings: { ...settings, categoryOrder: normalizeCategoryOrder(settings.categoryOrder) },
   }

@@ -33,10 +33,19 @@ export interface UndoEntry {
   previous: ListItem | null
 }
 
+export interface Store {
+  id: string
+  name: string
+  /** This store's aisle order; shopping mode sorts sections by it. */
+  categoryOrder: Category[]
+}
+
 export interface ActiveTrip {
   id: string
   startedAt: string
   budgetCents: Cents
+  /** null only for trips started before stores existed. */
+  storeId: string | null
   undo: UndoEntry | null
 }
 
@@ -56,6 +65,9 @@ export interface TripRecord {
   subtotalCents: Cents
   taxCents: Cents
   spentCents: Cents
+  storeId: string | null
+  /** Copied at the end of the trip so history still reads right if the store is renamed or deleted. */
+  storeName: string | null
   items: TripRecordItem[]
 }
 
@@ -76,12 +88,12 @@ export interface Settings {
   taxRatePercent: number
   accent: Accent
   theme: ThemePref
-  /** Aisle order for your store; list and shop sections follow it. */
+  /** Default aisle order: used before any store is set up, and as the start for a new store. */
   categoryOrder: Category[]
 }
 
 export interface AppData {
-  version: 2
+  version: 3
   list: ListItem[]
   activeTrip: ActiveTrip | null
   history: TripRecord[]
@@ -90,5 +102,8 @@ export interface AppData {
   lastBudgetCents: Cents | null
   /** Categories the user picked that differ from the guess, keyed by normalized name. */
   categoryOverrides: Record<string, Category>
+  stores: Store[]
+  /** The store of the most recent trip: preselected next time, and the list sorts by its layout. */
+  lastStoreId: string | null
   settings: Settings
 }

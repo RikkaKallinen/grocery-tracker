@@ -36,3 +36,23 @@ describe('migrate', () => {
     expect(migrate({ version: 99 })).toEqual(emptyData())
   })
 })
+
+describe('migrate to v3', () => {
+  it('adds stores and store fields to v2 data', () => {
+    const v2 = {
+      ...v1,
+      version: 2,
+      activeTrip: { id: 't', startedAt: '2026-12-01', budgetCents: 5000, undo: null },
+      history: [{ id: 'h', startedAt: '2026-11-01', endedAt: '2026-11-01', budgetCents: 5000, subtotalCents: 0, taxCents: 0, spentCents: 0, items: [] }],
+    }
+    const data = migrate(v2)
+    expect(data.stores).toEqual([])
+    expect(data.lastStoreId).toBeNull()
+    expect(data.activeTrip?.storeId).toBeNull()
+    expect(data.history[0]).toMatchObject({ storeId: null, storeName: null })
+  })
+
+  it('drops a lastStoreId that points at no store', () => {
+    expect(migrate({ ...v1, version: 3, stores: [], lastStoreId: 'gone' }).lastStoreId).toBeNull()
+  })
+})
