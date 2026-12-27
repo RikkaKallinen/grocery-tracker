@@ -1,16 +1,36 @@
-import { formatCents } from './lib/money'
+import { useEffect } from 'react'
+import { Brand } from './components/layout/Brand'
+import { Nav } from './components/layout/Nav'
+import { applyAppearance } from './lib/appearance'
+import { ListPage } from './pages/ListPage'
+import { PlaceholderPage } from './pages/PlaceholderPage'
+import { usePath } from './router'
+import { useApp } from './state/context'
 
-function App() {
-  return (
-    <main className="hello">
-      <div className="logo-mark" aria-hidden="true" />
-      <p className="label">Grocery Tracker</p>
-      <h1>Hello, world</h1>
-      <p className="muted">
-        Phase 1 scaffold is live. Default budget: <span className="big-number">{formatCents(10000)}</span>
-      </p>
-    </main>
-  )
+function Page({ path }: { path: string }) {
+  if (path === '/') return <ListPage />
+  if (path === '/shop') return <PlaceholderPage title="Shop" />
+  if (path.startsWith('/history')) return <PlaceholderPage title="History" />
+  if (path === '/settings') return <PlaceholderPage title="Settings" />
+  return <PlaceholderPage title="Not found" />
 }
 
-export default App
+export default function App() {
+  const path = usePath()
+  const { state } = useApp()
+  const { accent, theme } = state.settings
+
+  useEffect(() => applyAppearance({ accent, theme }), [accent, theme])
+
+  return (
+    <div className="app">
+      <aside className="sidebar">
+        <Brand />
+        <Nav path={path} tripActive={state.activeTrip !== null} />
+      </aside>
+      <main className="main" id="main">
+        <Page path={path} />
+      </main>
+    </div>
+  )
+}

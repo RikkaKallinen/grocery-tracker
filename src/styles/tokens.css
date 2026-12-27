@@ -1,0 +1,72 @@
+/* Registered so the progress ring can animate it (plain custom properties can't transition). */
+@property --ring-progress {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+
+:root {
+  --bg: #0f1117;
+  --surface: #1a1d27;
+  --surface-raised: #252a37;
+  --border: #2f3546;
+  --text: #e8e9ee;
+  --text-muted: #9aa0b2;
+  --accent: #4ade80;
+  /* Accent used for text. Same as --accent on dark; darkened on light so it stays readable. */
+  --accent-ink: var(--accent);
+  --accent-text: #0f1117;
+  --radius: 10px;
+
+  /* Budget status only: the one exception to "a single accent hue". */
+  --warn: #facc15;
+  --warn-ink: #facc15;
+  --over: #f87171;
+  --over-ink: #f87171;
+
+  --font-heading: 'Space Grotesk', system-ui, sans-serif;
+  --font-body: Inter, system-ui, sans-serif;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --fade: color 0.25s ease, background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.4s ease;
+
+  --tabbar-height: 64px;
+  color-scheme: dark;
+}
+
+:root[data-accent='purple'] { --accent: #a78bfa; }
+:root[data-accent='teal'] { --accent: #2dd4bf; }
+:root[data-accent='green'] { --accent: #4ade80; }
+:root[data-accent='orange'] { --accent: #fb923c; }
+:root[data-accent='pink'] { --accent: #f472b6; }
+:root[data-accent='red'] { --accent: #ef4444; }
+
+/* Light theme: brighter for reading outdoors. Kept in sync with the system block below. */
+:root[data-theme='light'] {
+  --bg: #f4f5f9;
+  --surface: #ffffff;
+  --surface-raised: #eceef4;
+  --border: #d5d9e3;
+  --text: #14171f;
+  --text-muted: #565d70;
+  --accent-ink: color-mix(in srgb, var(--accent) 55%, black);
+  --warn-ink: #a16207;
+  --over-ink: #b91c1c;
+  --over: #ef4444;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme='system'] {
+    --bg: #f4f5f9;
+    --surface: #ffffff;
+    --surface-raised: #eceef4;
+    --border: #d5d9e3;
+    --text: #14171f;
+    --text-muted: #565d70;
+    --accent-ink: color-mix(in srgb, var(--accent) 55%, black);
+    --warn-ink: #a16207;
+    --over-ink: #b91c1c;
+    --over: #ef4444;
+    color-scheme: light;
+  }
+}
