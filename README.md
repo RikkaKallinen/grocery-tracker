@@ -88,3 +88,8 @@ Open the live URL in Safari (iPhone) or Chrome (Android):
 - **Android:** open the menu and choose **Install app**.
 
 Once it has loaded once, it works offline.
+
+---
+
+© 2026 Rikka Kallinen. All rights reserved. This code is shared so people can see my work.
+Please don't copy, reuse or publish it without asking. See [LICENSE](LICENSE).
