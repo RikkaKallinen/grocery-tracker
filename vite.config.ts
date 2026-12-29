@@ -10,6 +10,8 @@ export default defineConfig({
     // built app, so it installs to the home screen and works offline in the store.
     VitePWA({
       registerType: 'autoUpdate',
+      // Registered in main.tsx so the app can check for updates when reopened.
+      injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Grocery Tracker',

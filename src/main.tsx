@@ -17,9 +17,24 @@ import App from './App.tsx'
 import { applyAppearance } from './lib/appearance'
 import { AppProvider } from './state/AppContext'
 import { loadData } from './storage'
+import { registerSW } from 'virtual:pwa-register'
 
 // Set the saved accent/theme before the first paint so there's no flash of the default.
 applyAppearance(loadData().settings)
+
+// Keep the installed app current. In autoUpdate mode a new service worker takes
+// over and the page reloads onto the new build. Saved data lives in localStorage,
+// so a reload loses nothing. Installed apps are rarely closed, so also check for a
+// new build each time the app comes back to the foreground.
+registerSW({
+  immediate: true,
+  onRegisteredSW(_url, registration) {
+    if (!registration) return
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') void registration.update()
+    })
+  },
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
