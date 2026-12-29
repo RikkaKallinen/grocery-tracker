@@ -27,6 +27,7 @@ export type Action =
   | { type: 'moveItem'; id: string; offset: -1 | 1 }
   | { type: 'moveCategory'; storeId: string | null; category: Category; offset: -1 | 1; visible: Category[] }
   | { type: 'addStore'; id: string; name: string }
+  | { type: 'chooseStore'; storeId: string }
   | { type: 'resetStoreLayout'; storeId: string }
   | { type: 'deleteStore'; storeId: string }
   | { type: 'startTrip'; id: string; startedAt: string; budgetCents: number; storeId: string }
@@ -92,6 +93,12 @@ export function reducer(state: AppData, action: Action): AppData {
       }
       const categoryOrder = moveCategory(state.settings.categoryOrder, category, offset, visible)
       return { ...state, settings: { ...state.settings, categoryOrder } }
+    }
+
+    case 'chooseStore': {
+      // Only before a trip: during one, the trip's store decides the order.
+      if (state.activeTrip || !state.stores.some((store) => store.id === action.storeId)) return state
+      return { ...state, lastStoreId: action.storeId }
     }
 
     case 'addStore': {

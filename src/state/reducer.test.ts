@@ -214,3 +214,15 @@ describe('stores', () => {
     expect(reducer(withStore(), { type: 'deleteStore', storeId: 'tj' }).stores).toEqual([])
   })
 })
+
+describe('chooseStore', () => {
+  it('sets the store the list is planned for, but not during a trip', () => {
+    let state = reducer(emptyData(), { type: 'addStore', id: 'tj', name: "Trader Joe's" })
+    state = reducer(state, { type: 'addStore', id: 'tg', name: 'Target' })
+    state = reducer(state, { type: 'chooseStore', storeId: 'tg' })
+    expect(state.lastStoreId).toBe('tg')
+    expect(reducer(state, { type: 'chooseStore', storeId: 'nope' }).lastStoreId).toBe('tg')
+    state = reducer(state, { type: 'startTrip', id: 't', startedAt: '2026-12-28T10:00:00Z', budgetCents: 5000, storeId: 'tj' })
+    expect(reducer(state, { type: 'chooseStore', storeId: 'tg' }).lastStoreId).toBe('tj')
+  })
+})

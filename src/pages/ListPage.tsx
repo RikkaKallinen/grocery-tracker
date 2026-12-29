@@ -5,6 +5,7 @@ import { CategorySection } from '../components/list/CategorySection'
 import { EditItemDialog } from '../components/list/EditItemDialog'
 import { ItemRow } from '../components/list/ItemRow'
 import { ListSummary } from '../components/list/ListSummary'
+import { StoreRoute } from '../components/route/StoreRoute'
 import { StartTripDialog } from '../components/shop/StartTripDialog'
 import { ChipGroup } from '../components/ui/ChipGroup'
 import { EmptyState } from '../components/ui/EmptyState'
@@ -14,23 +15,23 @@ import { useApp } from '../state/context'
 import { layoutFor, listStoreId, storeById } from '../state/selectors'
 
 const MODES = [
-  { value: 'edit', label: 'Edit' },
-  { value: 'reorder', label: 'Arrange' },
+  { value: 'list', label: 'List' },
+  { value: 'route', label: 'Store path' },
 ] as const
 
 type Mode = (typeof MODES)[number]['value']
 
 export function ListPage() {
   const { state, dispatch } = useApp()
-  const [mode, setMode] = useState<Mode>('edit')
+  const [mode, setMode] = useState<Mode>('list')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
   const editing = state.list.find((item) => item.id === editingId)
   const storeId = listStoreId(state)
   const store = storeById(state, storeId)
-  const groups = groupByCategory(state.list, layoutFor(state, storeId))
-  const visible = groups.map((group) => group.category)
-  const reordering = mode === 'reorder'
+  const order = layoutFor(state, storeId)
+  const groups = groupByCategory(state.list, order)
+  const planning = mode === 'route'
 
   return (
     <>
@@ -51,46 +52,34 @@ export function ListPage() {
         <section aria-label="Items">
           <div className="section-bar">
             <h2>Items</h2>
-            {state.list.length > 1 && <ChipGroup label="List mode" options={MODES} value={mode} onChange={setMode} variant="segmented" />}
+            <ChipGroup label="List mode" options={MODES} value={mode} onChange={setMode} variant="segmented" />
           </div>
-          {reordering && (
-            <p className="field-hint arrange-hint">
-              {store
-                ? `Sections follow ${store.name}'s aisles. Move them to match the store, and move items within a section.`
-                : "Move sections to match your store's aisles, and items within a section. Shopping mode follows this order."}
-            </p>
+          {planning ? (
+            <StoreRoute
+              order={order}
+              items={state.list}
+              store={store}
+              onMove={(category, offset, visible) => dispatch({ type: 'moveCategory', storeId, category, offset, visible })}
+              picker={
+                state.activeTrip ? undefined : { stores: state.stores, onPick: (id) => dispatch({ type: 'chooseStore', storeId: id }) }
+              }
+            />
+          ) : (
+            <div className="category-stack">
+              {groups.map((group) => (
+                <CategorySection
+                  key={group.category}
+                  category={group.category}
+                  count={group.items.length}
+                  subtotalCents={group.items.reduce((sum, item) => sum + estimateFor(item), 0)}
+                >
+                  {group.items.map((item) => (
+                    <ItemRow key={item.id} item={item} onEdit={() => setEditingId(item.id)} />
+                  ))}
+                </CategorySection>
+              ))}
+            </div>
           )}
-          <div className="category-stack">
-            {groups.map((group, groupIndex) => (
-              <CategorySection
-                key={group.category}
-                category={group.category}
-                count={group.items.length}
-                subtotalCents={group.items.reduce((sum, item) => sum + estimateFor(item), 0)}
-                move={
-                  reordering
-                    ? {
-                        onMove: (offset) => dispatch({ type: 'moveCategory', storeId, category: group.category, offset, visible }),
-                        isFirst: groupIndex === 0,
-                        isLast: groupIndex === groups.length - 1,
-                      }
-                    : undefined
-                }
-              >
-                {group.items.map((item, index) => (
-                  <ItemRow
-                    key={item.id}
-                    item={item}
-                    reordering={reordering}
-                    isFirst={index === 0}
-                    isLast={index === group.items.length - 1}
-                    onEdit={() => setEditingId(item.id)}
-                    onMove={(offset) => dispatch({ type: 'moveItem', id: item.id, offset })}
-                  />
-                ))}
-              </CategorySection>
-            ))}
-          </div>
         </section>
       )}
 

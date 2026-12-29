@@ -114,8 +114,135 @@
   min-height: 52px;
 }
 
-.arrange-hint {
-  margin-bottom: 12px;
+/* ---------- Store route (the path through the store) ---------- */
+.route-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px;
+  border-radius: calc(var(--radius) + 4px);
+  background: color-mix(in srgb, var(--accent) 5%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--border));
+}
+
+.route-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+
+.route-title {
+  margin: 4px 0 4px;
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+}
+
+.route-default {
+  margin: 0;
+}
+
+.route {
+  --marker: 32px;
+  position: relative;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The dashed path running from the door to the checkout, behind the markers. */
+.route::before {
+  content: '';
+  position: absolute;
+  top: calc(var(--marker) / 2);
+  bottom: calc(var(--marker) / 2);
+  left: calc(var(--marker) / 2 - 1px);
+  border-left: 2px dashed color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.route-end,
+.route-stop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.route-marker {
+  display: inline-grid;
+  place-items: center;
+  width: var(--marker);
+  height: var(--marker);
+  border-radius: 999px;
+  flex-shrink: 0;
+  background: var(--surface-raised);
+  border: 2px solid var(--border);
+  color: var(--text-muted);
+}
+
+.route-end-label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.route-number {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.route-stop-body {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.route-stop-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.route-stop-name svg {
+  color: var(--accent-ink);
+}
+
+.route-stop-items {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.route-stop.is-empty .route-number {
+  background: var(--surface-raised);
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+
+.route-stop.is-empty .route-stop-body {
+  background: transparent;
+  border-style: dashed;
+}
+
+.route-stop.is-empty .route-stop-name svg {
+  color: var(--text-muted);
+}
+
+.route-toggle {
+  justify-self: start;
 }
 
 /* ---------- Settings: store layout ---------- */

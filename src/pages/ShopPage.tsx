@@ -5,6 +5,7 @@ import { CategorySection } from '../components/list/CategorySection'
 import { PriceDialog, type PriceResult } from '../components/shop/PriceDialog'
 import { ShopItemRow } from '../components/shop/ShopItemRow'
 import { StartTripDialog } from '../components/shop/StartTripDialog'
+import { StoreRoute } from '../components/route/StoreRoute'
 import { TotalsHeader } from '../components/shop/TotalsHeader'
 import { UndoBar } from '../components/shop/UndoBar'
 import { ChipGroup } from '../components/ui/ChipGroup'
@@ -22,7 +23,7 @@ type Prompt = { mode: 'check' | 'edit'; itemId: string } | { mode: 'offList'; it
 
 const VIEW_MODES = [
   { value: 'shop', label: 'Shop' },
-  { value: 'arrange', label: 'Arrange' },
+  { value: 'route', label: 'Store path' },
 ] as const
 
 export function ShopPage() {
@@ -30,7 +31,7 @@ export function ShopPage() {
   const [prompt, setPrompt] = useState<Prompt>(null)
   const [starting, setStarting] = useState(false)
   const [ending, setEnding] = useState(false)
-  const [view, setView] = useState<'shop' | 'arrange'>('shop')
+  const [view, setView] = useState<'shop' | 'route'>('shop')
   const trip = state.activeTrip
 
   if (!trip) {
@@ -52,9 +53,9 @@ export function ShopPage() {
   }
 
   const store = storeById(state, trip.storeId)
-  const groups = groupByCategory(state.list.filter((item) => !item.purchase), layoutFor(state, trip.storeId))
-  const visible = groups.map((group) => group.category)
-  const arranging = view === 'arrange'
+  const order = layoutFor(state, trip.storeId)
+  const groups = groupByCategory(state.list.filter((item) => !item.purchase), order)
+  const planning = view === 'route'
   const rules = budgetRules(state, trip.budgetCents)
   const totals = computeTotals(state.list, rules)
   const toGet = state.list.filter((item) => !item.purchase)
@@ -89,34 +90,21 @@ export function ShopPage() {
       <section aria-labelledby="to-get">
         <div className="section-bar">
           <h2 id="to-get">To get · {toGet.length}</h2>
-          {groups.length > 1 && <ChipGroup label="View" options={VIEW_MODES} value={view} onChange={setView} variant="segmented" />}
+          {toGet.length > 0 && <ChipGroup label="View" options={VIEW_MODES} value={view} onChange={setView} variant="segmented" />}
         </div>
-        {arranging && (
-          <p className="field-hint arrange-hint">
-            Move sections into the order you walk {store ? store.name : 'the store'}. It's saved for next time.
-          </p>
-        )}
-        {toGet.length === 0 ? (
+        {planning ? (
+          <StoreRoute
+            order={order}
+            items={toGet}
+            store={store}
+            onMove={(category, offset, visible) => dispatch({ type: 'moveCategory', storeId: trip.storeId, category, offset, visible })}
+          />
+        ) : toGet.length === 0 ? (
           <p className="muted all-done">{inCart.length > 0 ? 'Everything on your list is in the cart.' : 'Your list is empty.'}</p>
         ) : (
           <div className="category-stack">
-            {groups.map((group, index) => (
-              <CategorySection
-                key={group.category}
-                category={group.category}
-                count={group.items.length}
-                variant="cards"
-                move={
-                  arranging
-                    ? {
-                        onMove: (offset) =>
-                          dispatch({ type: 'moveCategory', storeId: trip.storeId, category: group.category, offset, visible }),
-                        isFirst: index === 0,
-                        isLast: index === groups.length - 1,
-                      }
-                    : undefined
-                }
-              >
+            {groups.map((group) => (
+              <CategorySection key={group.category} category={group.category} count={group.items.length} variant="cards">
                 {group.items.map((item) => (
                   <ShopItemRow key={item.id} item={item} onTap={() => setPrompt({ mode: 'check', itemId: item.id })} />
                 ))}

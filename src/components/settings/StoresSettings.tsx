@@ -68,8 +68,7 @@ export function StoresSettings() {
         </ul>
       )}
       <p className="field-hint">
-        Arrange a store's sections from the Shop tab while you're there, or from your list, which follows the store you
-        shopped at last. New stores start from the default order
+        Plan a store's path with Store path on the List or Shop tab. New stores start from the default order
         {defaultChanged ? ' you set' : ''}. Past trips keep their store name if you delete a store.
       </p>
     </div>
