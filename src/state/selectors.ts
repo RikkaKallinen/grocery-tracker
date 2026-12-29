@@ -29,6 +29,12 @@ export function listStoreId(state: AppData): string | null {
   return state.activeTrip?.storeId ?? state.lastStoreId
 }
 
+/** A saved store with this name, ignoring case and spacing, so typing it again doesn't make a duplicate. */
+export function findStoreByName(state: AppData, name: string) {
+  const wanted = name.trim().toLowerCase()
+  return state.stores.find((store) => store.name.toLowerCase() === wanted) ?? null
+}
+
 export function storeById(state: AppData, storeId: string | null) {
   return storeId ? (state.stores.find((store) => store.id === storeId) ?? null) : null
 }

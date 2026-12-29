@@ -383,3 +383,8 @@
   font-size: 0.8rem;
   color: var(--text-muted);
 }
+
+.store-picker .name-row .input {
+  flex: 1;
+  min-width: 0;
+}

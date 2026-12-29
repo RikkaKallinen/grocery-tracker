@@ -11,8 +11,9 @@ import { ChipGroup } from '../components/ui/ChipGroup'
 import { EmptyState } from '../components/ui/EmptyState'
 import { estimateFor } from '../lib/budget'
 import { groupByCategory } from '../lib/categories'
+import { newId } from '../lib/id'
 import { useApp } from '../state/context'
-import { layoutFor, listStoreId, storeById } from '../state/selectors'
+import { findStoreByName, layoutFor, listStoreId, storeById } from '../state/selectors'
 
 const MODES = [
   { value: 'list', label: 'List' },
@@ -61,7 +62,19 @@ export function ListPage() {
               store={store}
               onMove={(category, offset, visible) => dispatch({ type: 'moveCategory', storeId, category, offset, visible })}
               picker={
-                state.activeTrip ? undefined : { stores: state.stores, onPick: (id) => dispatch({ type: 'chooseStore', storeId: id }) }
+                state.activeTrip
+                  ? undefined
+                  : {
+                      stores: state.stores,
+                      onPick: (id) => dispatch({ type: 'chooseStore', storeId: id }),
+                      onAdd: (name) => {
+                        // Reuse a store you already have under that name.
+                        const match = findStoreByName(state, name)
+                        const id = match?.id ?? newId()
+                        if (!match) dispatch({ type: 'addStore', id, name })
+                        dispatch({ type: 'chooseStore', storeId: id })
+                      },
+                    }
               }
             />
           ) : (

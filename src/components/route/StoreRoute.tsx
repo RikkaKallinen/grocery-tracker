@@ -1,5 +1,5 @@
-import { ChevronDown, ChevronUp, CreditCard, DoorOpen, Route, Store as StoreIcon } from 'lucide-react'
-import { useState } from 'react'
+import { ChevronDown, ChevronUp, CreditCard, DoorOpen, Plus, Route, Store as StoreIcon } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { categoryLabel, type Category } from '../../lib/categories'
 import type { ListItem, Store } from '../../types'
 import { CATEGORY_ICONS } from '../categoryIcons'
@@ -12,8 +12,8 @@ interface StoreRouteProps {
   /** The store whose route this is, or null for the default route. */
   store: Store | null
   onMove: (category: Category, offset: -1 | 1, visible: Category[]) => void
-  /** When given, shows chips to pick which store you're planning for. */
-  picker?: { stores: Store[]; onPick: (storeId: string) => void }
+  /** When given, shows chips to pick which store you're planning for, or add one. */
+  picker?: { stores: Store[]; onPick: (storeId: string) => void; onAdd: (name: string) => void }
 }
 
 /**
@@ -23,6 +23,16 @@ interface StoreRouteProps {
  */
 export function StoreRoute({ order, items, store, onMove, picker }: StoreRouteProps) {
   const [showAll, setShowAll] = useState(false)
+  const [adding, setAdding] = useState(false)
+  const [newName, setNewName] = useState('')
+
+  function addStore(event: FormEvent) {
+    event.preventDefault()
+    if (!picker || !newName.trim()) return
+    picker.onAdd(newName)
+    setAdding(false)
+    setNewName('')
+  }
   const namesBySection = new Map<Category, string[]>()
   for (const item of items) {
     namesBySection.set(item.category, [...(namesBySection.get(item.category) ?? []), item.name])
@@ -47,28 +57,54 @@ export function StoreRoute({ order, items, store, onMove, picker }: StoreRoutePr
         </div>
       </header>
 
-      {picker && picker.stores.length > 0 && (
-        <div className="store-options route-stores" role="radiogroup" aria-label="Store to plan for">
-          {picker.stores.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              role="radio"
-              aria-checked={store?.id === entry.id}
-              className="store-option"
-              onClick={() => picker.onPick(entry.id)}
-            >
-              <StoreIcon size={16} aria-hidden="true" />
-              {entry.name}
+      {picker && (
+        <div className="store-picker">
+          <div className="store-options" role="radiogroup" aria-label="Store to plan for">
+            {picker.stores.map((entry) => (
+              <button
+                key={entry.id}
+                type="button"
+                role="radio"
+                aria-checked={!adding && store?.id === entry.id}
+                className="store-option"
+                onClick={() => {
+                  setAdding(false)
+                  picker.onPick(entry.id)
+                }}
+              >
+                <StoreIcon size={16} aria-hidden="true" />
+                {entry.name}
+              </button>
+            ))}
+            <button type="button" role="radio" aria-checked={adding} className="store-option" onClick={() => setAdding(true)}>
+              <Plus size={16} aria-hidden="true" /> New store
             </button>
-          ))}
+          </div>
+          {adding && (
+            <form className="name-row" onSubmit={addStore}>
+              <input
+                className="input"
+                value={newName}
+                onChange={(event) => setNewName(event.target.value)}
+                placeholder="e.g. Trader Joe's"
+                aria-label="New store name"
+                autoComplete="off"
+                autoFocus
+              />
+              <button type="submit" className="button-primary" disabled={!newName.trim()}>
+                Add
+              </button>
+            </form>
+          )}
         </div>
       )}
-      {!store && (
+      {!store && !adding && (
         <p className="field-hint route-default">
           {picker && picker.stores.length > 0
-            ? 'Pick a store above to plan its path.'
-            : "You haven't shopped anywhere yet, so this is the default path. Each new store starts from it."}
+            ? 'Pick a store above to plan its path, or add a new one.'
+            : picker
+              ? "Add the store you're going to, then plan its path. Until then, this is the default path every new store starts from."
+              : "This is the default path every new store starts from."}
         </p>
       )}
 

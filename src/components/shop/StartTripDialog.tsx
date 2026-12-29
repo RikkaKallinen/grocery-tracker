@@ -5,7 +5,7 @@ import { newId } from '../../lib/id'
 import { formatCents } from '../../lib/money'
 import { navigate } from '../../router'
 import { useApp } from '../../state/context'
-import { budgetRules, suggestedBudget } from '../../state/selectors'
+import { budgetRules, findStoreByName, suggestedBudget } from '../../state/selectors'
 import { CentsInput } from '../ui/CentsInput'
 import { Dialog } from '../ui/Dialog'
 import { StorePicker, type StoreChoice } from './StorePicker'
@@ -34,7 +34,7 @@ export function StartTripDialog({ onClose }: { onClose: () => void }) {
       storeId = store.storeId
     } else {
       // Typing a name you already have reuses that store instead of making a duplicate.
-      const match = state.stores.find((entry) => entry.name.toLowerCase() === store.name.trim().toLowerCase())
+      const match = findStoreByName(state, store.name)
       storeId = match?.id ?? newId()
       if (!match) dispatch({ type: 'addStore', id: storeId, name: store.name })
     }
