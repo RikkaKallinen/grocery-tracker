@@ -11,6 +11,13 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.6',
+    date: '2026-12-28',
+    notes: [
+      'When a new version is ready, a bar at the bottom says so with a Refresh button, instead of the app reloading by itself.',
+    ],
+  },
+  {
     version: '1.5',
     date: '2026-12-28',
     notes: [

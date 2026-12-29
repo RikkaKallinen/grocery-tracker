@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Brand } from './components/layout/Brand'
 import { Nav } from './components/layout/Nav'
+import { UpdateBar } from './components/layout/UpdateBar'
 import { WhatsNew } from './components/layout/WhatsNew'
 import { applyAppearance } from './lib/appearance'
 import { HistoryPage } from './pages/HistoryPage'
@@ -62,6 +63,7 @@ export default function App() {
       <main className="main" id="main" tabIndex={-1} ref={mainRef}>
         <Page path={path} />
       </main>
+      <UpdateBar />
       <WhatsNew />
     </div>
   )
