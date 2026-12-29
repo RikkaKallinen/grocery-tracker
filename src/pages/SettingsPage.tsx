@@ -4,6 +4,8 @@ import { StoresSettings } from '../components/settings/StoresSettings'
 import { TaxSettings } from '../components/settings/TaxSettings'
 import { CentsInput } from '../components/ui/CentsInput'
 import { ChipGroup } from '../components/ui/ChipGroup'
+import { APP_VERSION, CHANGELOG } from '../lib/changelog'
+import { formatShortDay } from '../lib/dates'
 import { useApp } from '../state/context'
 import type { Settings } from '../types'
 
@@ -71,6 +73,10 @@ export function SettingsPage() {
           <AccentPicker value={settings.accent} onChange={(accent) => update({ accent })} />
         </div>
       </section>
+
+      <p className="muted app-version">
+        Grocery Tracker version {APP_VERSION} · updated {formatShortDay(`${CHANGELOG[0].date}T12:00:00`)}
+      </p>
     </>
   )
 }

@@ -1,0 +1,77 @@
+/**
+ * What changed in each version, newest first. Add an entry (and bump the
+ * version) with every change you ship: the app shows the new entries in a
+ * "What's new" pop-up the first time it opens on the new build.
+ */
+export interface ChangelogEntry {
+  version: string
+  date: string
+  notes: string[]
+}
+
+export const CHANGELOG: ChangelogEntry[] = [
+  {
+    version: '1.5',
+    date: '2026-12-28',
+    notes: [
+      'A "What\'s new" pop-up like this one after each update, so you know the refresh worked.',
+      'Settings shows which version you\'re on.',
+    ],
+  },
+  {
+    version: '1.4',
+    date: '2026-12-28',
+    notes: [
+      'The store picker stays short: your 3 most recent stores, and "Other" to search the rest or add a new one.',
+      'Updates now switch on right away instead of waiting for every tab to close.',
+    ],
+  },
+  {
+    version: '1.3',
+    date: '2026-12-28',
+    notes: [
+      'New Home tab: what\'s in the kitchen with "use soon" flags, a food waste tally, room check-ins and refills for your regulars.',
+      'Adding something to the list tells you if you already have some at home.',
+    ],
+  },
+  {
+    version: '1.2',
+    date: '2026-12-28',
+    notes: [
+      'Arrange is now Store path: a numbered route from the entrance to the checkout.',
+      'Pick a saved store or add a new one from the store path before you start shopping.',
+    ],
+  },
+  {
+    version: '1.1',
+    date: '2026-12-27',
+    notes: [
+      'Starting a trip asks which store you\'re at, and each store keeps its own aisle order.',
+      'Your list fills in the last price you paid, and the price prompt compares it with last time.',
+    ],
+  },
+]
+
+export const APP_VERSION = CHANGELOG[0].version
+
+/** Compares "1.10" and "1.9" as numbers, part by part. Negative when a is older. */
+export function compareVersions(a: string, b: string): number {
+  const pa = a.split('.').map(Number)
+  const pb = b.split('.').map(Number)
+  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+    const diff = (pa[i] ?? 0) - (pb[i] ?? 0)
+    if (diff !== 0) return diff
+  }
+  return 0
+}
+
+/**
+ * The entries to show after an update. seen is the version this device last
+ * ran: null means it never recorded one, which is either a brand-new user
+ * (nothing to announce) or someone updating from before this feature (show
+ * the latest entry). Shows at most three so the pop-up stays short.
+ */
+export function entriesSince(seen: string | null, returningUser: boolean, changelog = CHANGELOG): ChangelogEntry[] {
+  if (seen === null) return returningUser ? changelog.slice(0, 1) : []
+  return changelog.filter((entry) => compareVersions(entry.version, seen) > 0).slice(0, 3)
+}

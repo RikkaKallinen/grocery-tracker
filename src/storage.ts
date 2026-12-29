@@ -106,3 +106,31 @@ export function saveData(data: AppData): void {
     // Storage full or blocked (e.g. private mode). The app keeps working in memory.
   }
 }
+
+/** Which app version this device last opened, for the "What's new" pop-up. Kept apart from AppData. */
+const SEEN_VERSION_KEY = 'grocery-tracker-seen-version'
+
+export function loadSeenVersion(): string | null {
+  try {
+    return localStorage.getItem(SEEN_VERSION_KEY)
+  } catch {
+    return null
+  }
+}
+
+export function saveSeenVersion(version: string): void {
+  try {
+    localStorage.setItem(SEEN_VERSION_KEY, version)
+  } catch {
+    // Not saved: the pop-up may show again next time, which is harmless.
+  }
+}
+
+/** Whether this device already had saved data, i.e. it isn't a first visit. */
+export function hasSavedData(): boolean {
+  try {
+    return localStorage.getItem(STORAGE_KEY) !== null
+  } catch {
+    return false
+  }
+}
