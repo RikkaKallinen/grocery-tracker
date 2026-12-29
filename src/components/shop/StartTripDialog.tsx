@@ -5,7 +5,7 @@ import { newId } from '../../lib/id'
 import { formatCents } from '../../lib/money'
 import { navigate } from '../../router'
 import { useApp } from '../../state/context'
-import { budgetRules, findStoreByName, suggestedBudget } from '../../state/selectors'
+import { budgetRules, findStoreByName, storesByRecent, suggestedBudget } from '../../state/selectors'
 import { CentsInput } from '../ui/CentsInput'
 import { Dialog } from '../ui/Dialog'
 import { StorePicker, type StoreChoice } from './StorePicker'
@@ -50,7 +50,7 @@ export function StartTripDialog({ onClose }: { onClose: () => void }) {
           <span id={`${id}-label`} className="field-label">
             Where are you shopping?
           </span>
-          <StorePicker id={id} stores={state.stores} value={store} onChange={setStore} />
+          <StorePicker id={id} stores={storesByRecent(state)} value={store} onChange={setStore} />
         </div>
 
         <div className="field">

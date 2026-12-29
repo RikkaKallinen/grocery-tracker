@@ -618,3 +618,47 @@
   min-height: 40px;
   padding: 0 12px;
 }
+
+.store-matches {
+  display: grid;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.store-match {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.store-match:hover,
+.store-match:focus-visible {
+  background: var(--surface-raised);
+}
+
+.store-match svg {
+  color: var(--text-muted);
+}
+
+.route-stores {
+  display: grid;
+  gap: 10px;
+}
+
+.route-add {
+  justify-self: start;
+}

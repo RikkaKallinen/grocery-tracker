@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyData } from '../storage'
 import { makeItem, reducer, type ItemDraft } from './reducer'
+import { storesByRecent } from './selectors'
 
 const milk: ItemDraft = { name: ' Milk ', quantity: 1, estimateCents: 399, taxable: false, category: null }
 const eggs: ItemDraft = { name: 'Eggs', quantity: 2, estimateCents: 299, taxable: false, category: null }
@@ -266,5 +267,15 @@ describe('home: kitchen, rooms and refills', () => {
   it('snoozes a refill by its normalized name', () => {
     const state = reducer(emptyData(), { type: 'snoozeRefill', name: ' Oat Milk', until: '2027-01-02T00:00:00Z' })
     expect(state.refillSnoozes).toEqual({ 'oat milk': '2027-01-02T00:00:00Z' })
+  })
+})
+
+describe('storesByRecent', () => {
+  it('orders stores by the last trip there, unvisited ones last', () => {
+    let state = emptyData()
+    for (const [id, name] of [['a', 'Aldi'], ['b', 'Costco'], ['c', 'Target']]) state = reducer(state, { type: 'addStore', id, name })
+    const trip = (storeId: string, endedAt: string) => ({ id: endedAt, startedAt: endedAt, endedAt, budgetCents: 0, subtotalCents: 0, taxCents: 0, spentCents: 0, storeId, storeName: null, items: [] })
+    state = { ...state, history: [trip('b', '2026-12-20T00:00:00Z'), trip('c', '2026-12-25T00:00:00Z'), trip('b', '2026-12-01T00:00:00Z')] }
+    expect(storesByRecent(state).map((store) => store.name)).toEqual(['Target', 'Costco', 'Aldi'])
   })
 })

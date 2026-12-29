@@ -1,8 +1,9 @@
-import { ChevronDown, ChevronUp, CreditCard, DoorOpen, Plus, Route, Store as StoreIcon } from 'lucide-react'
-import { useState, type FormEvent } from 'react'
+import { ChevronDown, ChevronUp, CreditCard, DoorOpen, Route } from 'lucide-react'
+import { useId, useState, type FormEvent } from 'react'
 import { categoryLabel, type Category } from '../../lib/categories'
 import type { ListItem, Store } from '../../types'
 import { CATEGORY_ICONS } from '../categoryIcons'
+import { StorePicker, type StoreChoice } from '../shop/StorePicker'
 
 interface StoreRouteProps {
   /** The full section order for this store, door first. */
@@ -12,7 +13,7 @@ interface StoreRouteProps {
   /** The store whose route this is, or null for the default route. */
   store: Store | null
   onMove: (category: Category, offset: -1 | 1, visible: Category[]) => void
-  /** When given, shows chips to pick which store you're planning for, or add one. */
+  /** When given, lets you pick which store you're planning for, or add one. Stores most recent first. */
   picker?: { stores: Store[]; onPick: (storeId: string) => void; onAdd: (name: string) => void }
 }
 
@@ -22,16 +23,18 @@ interface StoreRouteProps {
  * shopping mode are sorted in, for this store only.
  */
 export function StoreRoute({ order, items, store, onMove, picker }: StoreRouteProps) {
+  const id = useId()
   const [showAll, setShowAll] = useState(false)
-  const [adding, setAdding] = useState(false)
-  const [newName, setNewName] = useState('')
+  /** Text in the store search box; null when a saved store is selected instead. */
+  const [search, setSearch] = useState<string | null>(null)
+  const searching = search !== null || (picker !== undefined && !store)
+  const choice: StoreChoice = !searching && store ? { kind: 'existing', storeId: store.id } : { kind: 'new', name: search ?? '' }
 
   function addStore(event: FormEvent) {
     event.preventDefault()
-    if (!picker || !newName.trim()) return
-    picker.onAdd(newName)
-    setAdding(false)
-    setNewName('')
+    if (!picker || !search?.trim()) return
+    picker.onAdd(search)
+    setSearch(null)
   }
   const namesBySection = new Map<Category, string[]>()
   for (const item of items) {
@@ -58,47 +61,27 @@ export function StoreRoute({ order, items, store, onMove, picker }: StoreRoutePr
       </header>
 
       {picker && (
-        <div className="store-picker">
-          <div className="store-options" role="radiogroup" aria-label="Store to plan for">
-            {picker.stores.map((entry) => (
-              <button
-                key={entry.id}
-                type="button"
-                role="radio"
-                aria-checked={!adding && store?.id === entry.id}
-                className="store-option"
-                onClick={() => {
-                  setAdding(false)
-                  picker.onPick(entry.id)
-                }}
-              >
-                <StoreIcon size={16} aria-hidden="true" />
-                {entry.name}
-              </button>
-            ))}
-            <button type="button" role="radio" aria-checked={adding} className="store-option" onClick={() => setAdding(true)}>
-              <Plus size={16} aria-hidden="true" /> New store
+        <form onSubmit={addStore} className="route-stores">
+          <StorePicker
+            id={id}
+            label="Store to plan for"
+            stores={picker.stores}
+            value={choice}
+            onChange={(next) => {
+              if (next.kind === 'existing') {
+                setSearch(null)
+                picker.onPick(next.storeId)
+              } else setSearch(next.name)
+            }}
+          />
+          {searching && search?.trim() && (
+            <button type="submit" className="button-primary route-add">
+              Plan this store
             </button>
-          </div>
-          {adding && (
-            <form className="name-row" onSubmit={addStore}>
-              <input
-                className="input"
-                value={newName}
-                onChange={(event) => setNewName(event.target.value)}
-                placeholder="e.g. Trader Joe's"
-                aria-label="New store name"
-                autoComplete="off"
-                autoFocus
-              />
-              <button type="submit" className="button-primary" disabled={!newName.trim()}>
-                Add
-              </button>
-            </form>
           )}
-        </div>
+        </form>
       )}
-      {!store && !adding && (
+      {!store && !searching && (
         <p className="field-hint route-default">
           {picker && picker.stores.length > 0
             ? 'Pick a store above to plan its path, or add a new one.'

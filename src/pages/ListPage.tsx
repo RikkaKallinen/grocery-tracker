@@ -13,7 +13,7 @@ import { estimateFor } from '../lib/budget'
 import { groupByCategory } from '../lib/categories'
 import { newId } from '../lib/id'
 import { useApp } from '../state/context'
-import { findStoreByName, layoutFor, listStoreId, storeById } from '../state/selectors'
+import { findStoreByName, layoutFor, listStoreId, storeById, storesByRecent } from '../state/selectors'
 
 const MODES = [
   { value: 'list', label: 'List' },
@@ -65,7 +65,7 @@ export function ListPage() {
                 state.activeTrip
                   ? undefined
                   : {
-                      stores: state.stores,
+                      stores: storesByRecent(state),
                       onPick: (id) => dispatch({ type: 'chooseStore', storeId: id }),
                       onAdd: (name) => {
                         // Reuse a store you already have under that name.

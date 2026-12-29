@@ -80,3 +80,22 @@ export function refillSuggestions(state: AppData, now: Date) {
 export function isDueRefill(regular: ReturnType<typeof refillSuggestions>[number]) {
   return regular.due && !regular.onList && !regular.snoozed && !regular.atHome
 }
+
+/**
+ * Stores, most recently visited first (by the last finished trip there). Stores
+ * you haven't shopped at yet keep their added order. Picking a store doesn't
+ * reorder them, so the chips don't jump around under your finger.
+ */
+export function storesByRecent(state: AppData) {
+  const lastVisit = new Map<string, string>()
+  for (const trip of state.history) {
+    if (trip.storeId && (lastVisit.get(trip.storeId) ?? '') < trip.endedAt) lastVisit.set(trip.storeId, trip.endedAt)
+  }
+  return state.stores
+    .map((store, index) => ({ store, index }))
+    .sort((a, b) => {
+      const byVisit = (lastVisit.get(b.store.id) ?? '').localeCompare(lastVisit.get(a.store.id) ?? '')
+      return byVisit || a.index - b.index
+    })
+    .map(({ store }) => store)
+}
