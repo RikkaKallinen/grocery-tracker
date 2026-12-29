@@ -29,6 +29,12 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // Take over as soon as a new build is downloaded. Without these the new
+        // service worker waits until every tab is closed, so reloads keep showing
+        // the old build (vite-plugin-pwa 2 no longer turns them on for autoUpdate).
+        skipWaiting: true,
+        clientsClaim: true,
+        cleanupOutdatedCaches: true,
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         // Client-side routes like /history/abc load index.html when offline.
         navigateFallback: '/index.html',
