@@ -3,6 +3,7 @@ import { Brand } from './components/layout/Brand'
 import { Nav } from './components/layout/Nav'
 import { applyAppearance } from './lib/appearance'
 import { HistoryPage } from './pages/HistoryPage'
+import { HomePage } from './pages/HomePage'
 import { ListPage } from './pages/ListPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { SettingsPage } from './pages/SettingsPage'
@@ -13,6 +14,7 @@ import { useApp } from './state/context'
 
 function Page({ path }: { path: string }) {
   if (path === '/') return <ListPage />
+  if (path === '/home') return <HomePage />
   if (path === '/shop') return <ShopPage />
   if (path === '/history') return <HistoryPage />
   if (path.startsWith('/history/')) return <TripPage tripId={decodeURIComponent(path.slice('/history/'.length))} />
@@ -20,7 +22,7 @@ function Page({ path }: { path: string }) {
   return <NotFoundPage />
 }
 
-const TITLES: Record<string, string> = { '/': 'List', '/shop': 'Shop', '/history': 'History', '/settings': 'Settings' }
+const TITLES: Record<string, string> = { '/': 'List', '/home': 'Home', '/shop': 'Shop', '/history': 'History', '/settings': 'Settings' }
 
 export default function App() {
   const path = usePath()

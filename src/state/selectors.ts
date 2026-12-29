@@ -3,6 +3,8 @@ import { guessCategory, type Category } from '../lib/categories'
 import { priceStats } from '../lib/priceStats'
 import type { Cents } from '../lib/money'
 import { normalizeName } from '../lib/names'
+import { pantryStatus } from '../lib/pantry'
+import { findRegulars } from '../lib/regulars'
 import type { AppData } from '../types'
 
 export function budgetRules(state: AppData, budgetCents: Cents): BudgetRules {
@@ -47,4 +49,34 @@ export function layoutFor(state: AppData, storeId: string | null): Category[] {
 /** The category a name goes in: what the user picked for it before, else the guess. */
 export function categoryFor(state: AppData, name: string): Category {
   return state.categoryOverrides[normalizeName(name)] ?? guessCategory(name)
+}
+
+/** At-home kitchen entries with this name, oldest first. */
+export function pantryMatches(state: AppData, name: string) {
+  const key = normalizeName(name)
+  if (!key) return []
+  return state.pantry.filter((item) => normalizeName(item.name) === key).sort((a, b) => a.addedAt.localeCompare(b.addedAt))
+}
+
+/** Whether something with this name is on the list and not yet bought. */
+export function onList(state: AppData, name: string) {
+  const key = normalizeName(name)
+  return state.list.some((item) => !item.purchase && normalizeName(item.name) === key)
+}
+
+/**
+ * Regulars worth suggesting now: due, not already on the list, not snoozed,
+ * and not still sitting fresh in the kitchen.
+ */
+export function refillSuggestions(state: AppData, now: Date) {
+  return findRegulars(state.history, now).map((regular) => {
+    const snoozed = (state.refillSnoozes[regular.key] ?? '') > now.toISOString()
+    const atHome = pantryMatches(state, regular.name).some((item) => pantryStatus(item, now).freshness !== 'check')
+    return { ...regular, onList: onList(state, regular.name), snoozed, atHome }
+  })
+}
+
+/** A refill worth showing as due: not on the list, not snoozed, none left at home. */
+export function isDueRefill(regular: ReturnType<typeof refillSuggestions>[number]) {
+  return regular.due && !regular.onList && !regular.snoozed && !regular.atHome
 }

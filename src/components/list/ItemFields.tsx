@@ -3,7 +3,10 @@ import { normalizeName } from '../../lib/names'
 import { priceStats } from '../../lib/priceStats'
 import { useApp } from '../../state/context'
 import type { ItemDraft } from '../../state/reducer'
-import { categoryFor, lastPriceFor, listStoreId } from '../../state/selectors'
+import { useNow } from '../../hooks/useNow'
+import { formatDaysAgo } from '../../lib/dates'
+import { daysBetween } from '../../lib/pantry'
+import { categoryFor, lastPriceFor, listStoreId, pantryMatches } from '../../state/selectors'
 import { CategoryPicker } from '../ui/CategoryPicker'
 import { CentsInput } from '../ui/CentsInput'
 import { NameInput } from '../ui/NameInput'
@@ -24,12 +27,16 @@ interface ItemFieldsProps {
 export function ItemFields({ draft, onChange, autoFocusName, nameAction, compact = false }: ItemFieldsProps) {
   const id = useId()
   const { state } = useApp()
+  const now = useNow()
   // Partial<ItemDraft> means "any subset of the fields", handy for one-field updates.
   const set = (patch: Partial<ItemDraft>) => onChange({ ...draft, ...patch })
   const labelClass = compact ? 'visually-hidden' : undefined
   const hasName = draft.name.trim() !== ''
   const storeId = listStoreId(state)
   const stats = hasName ? priceStats(state.history, draft.name, storeId) : null
+  // Already got some at home? Say so before buying more, to cut waste.
+  const atHome = hasName ? pantryMatches(state, draft.name) : []
+  const haveCount = atHome.reduce((sum, item) => sum + item.quantity, 0)
 
   return (
     <div className={compact ? 'item-fields is-compact' : 'item-fields'}>
@@ -93,6 +100,12 @@ export function ItemFields({ draft, onChange, autoFocusName, nameAction, compact
       </div>
 
       {stats && <PriceStatsLine stats={stats} preferStore />}
+
+      {haveCount > 0 && (
+        <p className="field-hint at-home-hint">
+          You have {haveCount} at home, the oldest from {formatDaysAgo(daysBetween(atHome[0].addedAt, now))}.
+        </p>
+      )}
 
       {state.settings.taxEnabled && (
         <label className="check-row">

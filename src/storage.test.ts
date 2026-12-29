@@ -56,3 +56,14 @@ describe('migrate to v3', () => {
     expect(migrate({ ...v1, version: 3, stores: [], lastStoreId: 'gone' }).lastStoreId).toBeNull()
   })
 })
+
+describe('migrate to v4', () => {
+  it('adds the Home tab data to v3 data', () => {
+    const data = migrate({ ...v1, version: 3, stores: [], lastStoreId: null })
+    expect(data.version).toBe(4)
+    expect(data.pantry).toEqual([])
+    expect(data.pantryLog).toEqual([])
+    expect(data.rooms.map((room) => room.name)).toContain('Bathroom')
+    expect(data.refillSnoozes).toEqual({})
+  })
+})

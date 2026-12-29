@@ -14,3 +14,10 @@ const short = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' 
 export function formatShortDay(iso: string): string {
   return short.format(new Date(iso))
 }
+
+/** "today", "yesterday", "3 days ago". */
+export function formatDaysAgo(days: number): string {
+  if (days <= 0) return 'today'
+  if (days === 1) return 'yesterday'
+  return `${days} days ago`
+}

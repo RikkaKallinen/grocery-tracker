@@ -226,3 +226,45 @@ describe('chooseStore', () => {
     expect(reducer(state, { type: 'chooseStore', storeId: 'tg' }).lastStoreId).toBe('tj')
   })
 })
+
+describe('home: kitchen, rooms and refills', () => {
+  it('stocks the kitchen with food bought on a trip, not household things', () => {
+    let state = withItems(milk, { ...eggs, name: 'Paper towels', category: 'household' })
+    state = reducer(state, { type: 'startTrip', id: 't', startedAt: '2026-12-27T10:00:00Z', budgetCents: 8000, storeId: 'tj' })
+    for (const item of state.list) state = reducer(state, { type: 'checkOff', id: item.id, purchase: { unitPriceCents: 300, quantity: 2 } })
+    state = reducer(state, { type: 'endTrip', endedAt: '2026-12-27T11:00:00Z' })
+    expect(state.pantry).toHaveLength(1)
+    expect(state.pantry[0]).toMatchObject({ name: 'Milk', quantity: 2, category: 'dairy', costCents: 600, addedAt: '2026-12-27T11:00:00Z' })
+  })
+
+  it('uses or tosses one unit at a time and logs its cost', () => {
+    let state = reducer(emptyData(), {
+      type: 'addPantryItem',
+      item: { id: 'b', name: 'Bananas', quantity: 2, category: 'produce', addedAt: '2026-12-20T00:00:00Z', costCents: 50 },
+    })
+    state = reducer(state, { type: 'usePantryItem', id: 'b', outcome: 'tossed', at: '2026-12-28T00:00:00Z' })
+    expect(state.pantry[0]).toMatchObject({ quantity: 1, costCents: 25 })
+    state = reducer(state, { type: 'usePantryItem', id: 'b', outcome: 'used', at: '2026-12-28T00:00:00Z' })
+    expect(state.pantry).toEqual([])
+    expect(state.pantryLog.map((event) => [event.outcome, event.costCents])).toEqual([
+      ['tossed', 25],
+      ['used', 25],
+    ])
+  })
+
+  it('edits room checklists without duplicates', () => {
+    let state = reducer(emptyData(), { type: 'addRoomItem', roomId: 'bathroom', name: 'Floss' })
+    state = reducer(state, { type: 'addRoomItem', roomId: 'bathroom', name: ' floss' })
+    const bathroom = () => state.rooms.find((room) => room.id === 'bathroom')!
+    expect(bathroom().items.filter((name) => name === 'Floss')).toHaveLength(1)
+    state = reducer(state, { type: 'removeRoomItem', roomId: 'bathroom', name: 'Floss' })
+    expect(bathroom().items).not.toContain('Floss')
+    state = reducer(state, { type: 'markRoomChecked', roomId: 'bathroom', at: '2026-12-28T00:00:00Z' })
+    expect(bathroom().lastCheckedAt).toBe('2026-12-28T00:00:00Z')
+  })
+
+  it('snoozes a refill by its normalized name', () => {
+    const state = reducer(emptyData(), { type: 'snoozeRefill', name: ' Oat Milk', until: '2027-01-02T00:00:00Z' })
+    expect(state.refillSnoozes).toEqual({ 'oat milk': '2027-01-02T00:00:00Z' })
+  })
+})

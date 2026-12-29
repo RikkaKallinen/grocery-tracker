@@ -13,6 +13,12 @@ Built with Vite, React 19 and TypeScript. Data lives in `localStorage`; there is
   - Tap the category pill to change it. The app remembers your choice for that name next time.
   - Tap **Store path** to plan your route through the store: a numbered path from the entrance to the checkout, one stop per section, showing what's on your list at each stop. Move stops into the order you walk the store so you don't backtrack; the list and shopping mode follow it.
 - **Stores:** starting a trip asks which store you're at, with your saved stores preselected from last time, or add a new one. Each store keeps its own aisle order; plan its path from the List tab (pick the store at the top) or from the Shop tab while you're there. History shows the store for each trip.
+- **Home tab** (plan before the list, waste less):
+  - **Kitchen:** food bought on a trip lands here when you end it (household and personal items don't). It's sorted by what to use first, with *Use soon* and *Check it* flags from a rough shelf life per section. Tap ✓ when you use one or 🗑 when you toss one; using the last one offers to put it back on the list. Typing an item on the List tab tells you if you already have some at home.
+  - **Waste tally:** this month's used vs tossed, what the tossed food cost, and a comparison with last month.
+  - **Rooms:** checklists for the fridge, pantry, kitchen, bathroom and cleaning cupboard. Tap *Need it* to add to the list; edit each room's items.
+  - **Refills:** anything bought on two or more trips is a regular. The app learns the usual gap between buys and suggests it when it's due, unless it's on the list, still at home, or snoozed with *Not now*.
+  - No recipes yet: everything stays on the phone, so recipe matching would need either saved recipes or an online service.
 - **Price history:** as you add an item you've bought before, its estimate fills in with the last price you paid, preferring the store your list is sorted for. You also see the average and the range over past trips. In the store, the price prompt is prefilled the same way, so you still confirm the shelf price, and it shows how today's price compares with last time.
 - **Start a trip:** the budget is prefilled with the last one used (default $100). The dialog shows the projected total and warns if the list is already over budget.
 - **Shopping mode:**

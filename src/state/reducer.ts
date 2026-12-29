@@ -2,7 +2,8 @@ import { computeTotals } from '../lib/budget'
 import { guessCategory, moveCategory, type Category } from '../lib/categories'
 import { newId } from '../lib/id'
 import { normalizeName } from '../lib/names'
-import type { AppData, ItemMemory, ListItem, Purchase, Settings, TripRecord } from '../types'
+import { isFood, unitCost } from '../lib/pantry'
+import type { AppData, ItemMemory, ListItem, PantryItem, Purchase, Settings, TripRecord } from '../types'
 import { budgetRules, categoryFor } from './selectors'
 
 export interface ItemDraft {
@@ -39,6 +40,13 @@ export type Action =
   | { type: 'endTrip'; endedAt: string }
   | { type: 'discardTrip' }
   | { type: 'updateSettings'; patch: Partial<Settings> }
+  | { type: 'addPantryItem'; item: PantryItem }
+  /** One unit of a kitchen entry was eaten or thrown out. */
+  | { type: 'usePantryItem'; id: string; outcome: 'used' | 'tossed'; at: string }
+  | { type: 'addRoomItem'; roomId: string; name: string }
+  | { type: 'removeRoomItem'; roomId: string; name: string }
+  | { type: 'markRoomChecked'; roomId: string; at: string }
+  | { type: 'snoozeRefill'; name: string; until: string }
 
 export function makeItem(draft: ItemDraft & { category: Category }, offList = false): ListItem {
   return { id: newId(), ...draft, name: draft.name.trim(), offList, purchase: null }
@@ -210,6 +218,55 @@ export function reducer(state: AppData, action: Action): AppData {
     case 'updateSettings':
       return { ...state, settings: { ...state.settings, ...action.patch } }
 
+    case 'addPantryItem': {
+      const name = action.item.name.trim()
+      if (!name) return state
+      return { ...state, pantry: [...state.pantry, { ...action.item, name, quantity: Math.max(1, action.item.quantity) }] }
+    }
+
+    case 'usePantryItem': {
+      const item = state.pantry.find((entry) => entry.id === action.id)
+      if (!item) return state
+      const event = { name: item.name, category: item.category, outcome: action.outcome, costCents: unitCost(item), at: action.at }
+      const left = item.quantity - 1
+      const pantry =
+        left > 0
+          ? state.pantry.map((entry) =>
+              entry === item
+                ? { ...entry, quantity: left, costCents: entry.costCents === null ? null : entry.costCents - (event.costCents ?? 0) }
+                : entry,
+            )
+          : state.pantry.filter((entry) => entry !== item)
+      return { ...state, pantry, pantryLog: [...state.pantryLog, event] }
+    }
+
+    case 'addRoomItem': {
+      const name = action.name.trim()
+      if (!name) return state
+      return {
+        ...state,
+        rooms: state.rooms.map((room) =>
+          room.id === action.roomId && !room.items.some((entry) => normalizeName(entry) === normalizeName(name))
+            ? { ...room, items: [...room.items, name] }
+            : room,
+        ),
+      }
+    }
+
+    case 'removeRoomItem':
+      return {
+        ...state,
+        rooms: state.rooms.map((room) =>
+          room.id === action.roomId ? { ...room, items: room.items.filter((entry) => entry !== action.name) } : room,
+        ),
+      }
+
+    case 'markRoomChecked':
+      return { ...state, rooms: state.rooms.map((room) => (room.id === action.roomId ? { ...room, lastCheckedAt: action.at } : room)) }
+
+    case 'snoozeRefill':
+      return { ...state, refillSnoozes: { ...state.refillSnoozes, [normalizeName(action.name)]: action.until } }
+
     case 'discardTrip':
       if (!state.activeTrip) return state
       return {
@@ -265,5 +322,17 @@ function endTrip(state: AppData, endedAt: string): AppData {
     memory[key] = entry
   }
 
-  return { ...state, activeTrip: null, list, history: [record, ...state.history], memory }
+  // Food you bought goes into the kitchen, so the Home tab can nudge you to use it up.
+  const stocked: PantryItem[] = bought
+    .filter((item) => isFood(item.category))
+    .map((item) => ({
+      id: newId(),
+      name: item.name,
+      quantity: item.purchase!.quantity,
+      category: item.category,
+      addedAt: endedAt,
+      costCents: item.purchase!.unitPriceCents * item.purchase!.quantity,
+    }))
+
+  return { ...state, activeTrip: null, list, history: [record, ...state.history], memory, pantry: [...state.pantry, ...stocked] }
 }

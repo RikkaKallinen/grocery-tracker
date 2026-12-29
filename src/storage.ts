@@ -1,4 +1,5 @@
 import { DEFAULT_CATEGORY_ORDER, guessCategory, isCategory, normalizeCategoryOrder } from './lib/categories'
+import { defaultRooms } from './lib/rooms'
 import type { AppData, ListItem, Settings, Store, TripRecord } from './types'
 
 /**
@@ -9,8 +10,9 @@ import type { AppData, ListItem, Settings, Store, TripRecord } from './types'
  * settings gained `categoryOrder`.
  * v2 → v3: data gained `stores` and `lastStoreId`; trips gained `storeId`
  * (and saved trips `storeName`).
+ * v3 → v4: data gained `pantry`, `pantryLog`, `rooms` and `refillSnoozes` (the Home tab).
  */
-export const STORAGE_VERSION = 3
+export const STORAGE_VERSION = 4
 export const STORAGE_KEY = 'grocery-tracker'
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -34,6 +36,10 @@ export function emptyData(): AppData {
     categoryOverrides: {},
     stores: [],
     lastStoreId: null,
+    pantry: [],
+    pantryLog: [],
+    rooms: defaultRooms(),
+    refillSnoozes: {},
     settings: { ...DEFAULT_SETTINGS },
   }
 }
@@ -48,7 +54,7 @@ function withCategory(item: StoredItem): ListItem {
 export function migrate(raw: unknown): AppData {
   if (typeof raw !== 'object' || raw === null || !('version' in raw)) return emptyData()
   const stored = raw as Partial<Omit<AppData, 'version' | 'list'>> & { version: number; list?: StoredItem[] }
-  if (![1, 2, STORAGE_VERSION].includes(stored.version)) return emptyData()
+  if (![1, 2, 3, STORAGE_VERSION].includes(stored.version)) return emptyData()
 
   const base = emptyData()
   const settings = { ...base.settings, ...stored.settings }
@@ -76,6 +82,10 @@ export function migrate(raw: unknown): AppData {
     stores,
     lastStoreId: stores.some((store) => store.id === stored.lastStoreId) ? (stored.lastStoreId ?? null) : null,
     categoryOverrides: stored.categoryOverrides ?? {},
+    pantry: (stored.pantry ?? []).map((item) => ({ ...item, category: isCategory(item.category) ? item.category : guessCategory(item.name) })),
+    pantryLog: stored.pantryLog ?? [],
+    rooms: stored.rooms ?? base.rooms,
+    refillSnoozes: stored.refillSnoozes ?? {},
     settings: { ...settings, categoryOrder: normalizeCategoryOrder(settings.categoryOrder) },
   }
 }

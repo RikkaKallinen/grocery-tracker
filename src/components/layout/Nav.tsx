@@ -1,4 +1,4 @@
-import { History, ListChecks, Settings, ShoppingCart, type LucideIcon } from 'lucide-react'
+import { History, House, ListChecks, Settings, ShoppingCart, type LucideIcon } from 'lucide-react'
 import { useSlidingHighlight } from '../../hooks/useSlidingHighlight'
 import { Link } from '../Link'
 
@@ -10,6 +10,7 @@ interface NavItem {
 
 const ITEMS: NavItem[] = [
   { to: '/', label: 'List', icon: ListChecks },
+  { to: '/home', label: 'Home', icon: House },
   { to: '/shop', label: 'Shop', icon: ShoppingCart },
   { to: '/history', label: 'History', icon: History },
   { to: '/settings', label: 'Settings', icon: Settings },

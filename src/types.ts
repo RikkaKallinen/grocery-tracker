@@ -80,6 +80,35 @@ export interface ItemMemory {
   taxable: boolean
 }
 
+/** Food at home: bought on a trip or added by hand. One entry per purchase, so each keeps its own date. */
+export interface PantryItem {
+  id: string
+  name: string
+  quantity: number
+  category: Category
+  addedAt: string
+  /** What this entry cost in total, when known (bought on a trip). */
+  costCents: Cents | null
+}
+
+/** One unit of food used or thrown out, for the waste tally. */
+export interface PantryEvent {
+  name: string
+  category: Category
+  outcome: 'used' | 'tossed'
+  /** Cost of the one unit, when known. */
+  costCents: Cents | null
+  at: string
+}
+
+/** A place to check before a trip, with the things you usually keep there. */
+export interface Room {
+  id: string
+  name: string
+  items: string[]
+  lastCheckedAt: string | null
+}
+
 export interface Settings {
   defaultBudgetCents: Cents
   warningThresholdCents: Cents
@@ -93,7 +122,7 @@ export interface Settings {
 }
 
 export interface AppData {
-  version: 3
+  version: 4
   list: ListItem[]
   activeTrip: ActiveTrip | null
   history: TripRecord[]
@@ -105,5 +134,10 @@ export interface AppData {
   stores: Store[]
   /** The store of the most recent trip: preselected next time, and the list sorts by its layout. */
   lastStoreId: string | null
+  pantry: PantryItem[]
+  pantryLog: PantryEvent[]
+  rooms: Room[]
+  /** Refill suggestions hidden until a date, keyed by normalized name. */
+  refillSnoozes: Record<string, string>
   settings: Settings
 }
