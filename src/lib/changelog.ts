@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.10',
+    date: '2026-12-29',
+    notes: [
+      'History shows what you\'ve spent this month, your average trip and how often you stayed on budget.',
+      'A small chart shows your spending for each of the last six months.',
+    ],
+  },
+  {
     version: '1.9',
     date: '2026-12-29',
     notes: [

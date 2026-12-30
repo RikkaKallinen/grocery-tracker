@@ -419,3 +419,63 @@
     order: 1;
   }
 }
+
+/* ---------- Spending ---------- */
+.spending {
+  display: grid;
+  gap: 20px;
+}
+
+.spending-chart {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  align-items: end;
+}
+
+.spending-chart li {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  min-width: 0;
+}
+
+.spending-amount {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  min-height: 1em;
+  white-space: nowrap;
+}
+
+.spending-track {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 36px;
+  height: 80px;
+  border-bottom: 1px solid var(--border);
+}
+
+.spending-bar {
+  width: 100%;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--accent) 40%, transparent);
+}
+
+.spending-month {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.spending-chart .is-current .spending-bar {
+  background: var(--accent);
+}
+
+.spending-chart .is-current .spending-amount,
+.spending-chart .is-current .spending-month {
+  color: var(--accent-ink);
+  font-weight: 700;
+}
