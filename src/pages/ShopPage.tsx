@@ -42,7 +42,11 @@ export function ShopPage() {
           <h1>Shop</h1>
         </header>
         <EmptyState icon={ShoppingCart} title="No trip in progress">
-          <p>Start a trip to track spending against a budget as you check items off.</p>
+          <p>
+            {state.list.length > 0
+              ? `${state.list.length} ${state.list.length === 1 ? 'item is' : 'items are'} on your list. Start a trip to check them off and track spending against your budget.`
+              : 'Start a trip to track spending against a budget as you check items off.'}
+          </p>
           <button type="button" className="button-primary" onClick={() => setStarting(true)}>
             Start shopping
           </button>

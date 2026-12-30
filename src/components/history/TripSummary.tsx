@@ -33,13 +33,17 @@ export function TripSummary({ trip }: { trip: TripRecord }) {
         </div>
         <div>
           <dt className="label">Off-list</dt>
-          <dd>
-            {formatCents(offListTotal)}
-            <span className="muted summary-sub">
-              {' '}
-              · {offList.length} {offList.length === 1 ? 'item' : 'items'}
-            </span>
-          </dd>
+          {offList.length === 0 ? (
+            <dd>None</dd>
+          ) : (
+            <dd>
+              {formatCents(offListTotal)}
+              <span className="muted summary-sub">
+                {' '}
+                · {offList.length} {offList.length === 1 ? 'item' : 'items'}
+              </span>
+            </dd>
+          )}
         </div>
         {trip.taxCents > 0 && (
           <div>

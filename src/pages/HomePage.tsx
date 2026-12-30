@@ -50,8 +50,8 @@ export function HomePage() {
         </button>
       </section>
 
-      <div className="section-bar">
-        <h2>{VIEWS.find((entry) => entry.value === view)?.label}</h2>
+      <div className="section-bar home-switch">
+        <h2 className="visually-hidden">{VIEWS.find((entry) => entry.value === view)?.label}</h2>
         <ChipGroup label="Home view" options={VIEWS} value={view} onChange={setView} variant="segmented" />
       </div>
 

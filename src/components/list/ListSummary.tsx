@@ -28,25 +28,18 @@ export function ListSummary({ items, tripActive, onStart }: ListSummaryProps) {
   const showBudget = !tripActive && estimated > 0
 
   return (
-    <section className="accent-panel stats" aria-label="List summary">
-      <div className="stat">
-        <span className="label">Items</span>
-        <span className="big-number">{items.length}</span>
+    <section className="accent-panel list-summary" aria-label="List summary">
+      <div className="stats">
+        <div className="stat">
+          <span className="label">Items</span>
+          <span className="big-number">{items.length}</span>
+        </div>
+        <div className="stat">
+          <span className="label">Estimated</span>
+          <span className="big-number">{estimated > 0 ? formatCents(estimated) : '—'}</span>
+          {unpriced > 0 && items.length > 0 && <span className="stat-note">{unpriced} without a price</span>}
+        </div>
       </div>
-      <div className="stat">
-        <span className="label">Estimated</span>
-        <span className="big-number">{estimated > 0 ? formatCents(estimated) : '—'}</span>
-        {unpriced > 0 && items.length > 0 && <span className="stat-note">{unpriced} without a price</span>}
-      </div>
-      {tripActive ? (
-        <Link to="/shop" className="button-primary">
-          <ShoppingCart size={16} aria-hidden="true" /> Continue shopping
-        </Link>
-      ) : (
-        <button type="button" className="button-primary" onClick={onStart}>
-          <ShoppingCart size={16} aria-hidden="true" /> Start shopping
-        </button>
-      )}
       {showBudget && (
         <div className={`budget-check is-${totals.state}`}>
           <div className="budget-meter" aria-hidden="true">
@@ -62,10 +55,18 @@ export function ListSummary({ items, tripActive, onStart }: ListSummaryProps) {
                 <strong>{formatCents(-left)}</strong> over your {formatCents(budgetCents)} budget
               </>
             )}
-            {unpriced > 0 && ', before the unpriced items'}
             {state.settings.taxEnabled && ' (with tax)'}
           </p>
         </div>
+      )}
+      {tripActive ? (
+        <Link to="/shop" className="button-primary list-summary-action">
+          <ShoppingCart size={16} aria-hidden="true" /> Continue shopping
+        </Link>
+      ) : (
+        <button type="button" className="button-primary list-summary-action" onClick={onStart}>
+          <ShoppingCart size={16} aria-hidden="true" /> Start shopping
+        </button>
       )}
     </section>
   )

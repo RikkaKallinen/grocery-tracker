@@ -24,6 +24,8 @@ export function RefillsView({ now }: { now: Date }) {
   const { state, dispatch } = useApp()
   const regulars = refillSuggestions(state, now)
   const due = regulars.filter(isDueRefill)
+  // Items that are due are already shown above, so the list below holds the rest.
+  const rest = regulars.filter((regular) => !isDueRefill(regular))
 
   function add(regular: Suggestion) {
     dispatch({
@@ -59,7 +61,7 @@ export function RefillsView({ now }: { now: Date }) {
                 <span className="kitchen-main">
                   <span className="item-name">{regular.name}</span>
                   <span className="kitchen-meta">
-                    Every ~{regular.everyDays} days · last got {formatDaysAgo(regular.daysSince)} · {formatCents(regular.lastPriceCents)}
+                    Every ~{regular.everyDays} days · last {formatDaysAgo(regular.daysSince)} · {formatCents(regular.lastPriceCents)}
                   </span>
                 </span>
                 <span className="kitchen-actions">
@@ -89,28 +91,30 @@ export function RefillsView({ now }: { now: Date }) {
         <p className="muted">Nothing due right now. Your regulars are below.</p>
       )}
 
-      <section aria-label="All regulars">
-        <h3 className="label regulars-title">Your regulars</h3>
-        <ul className="group-card">
-          {regulars.map((regular) => (
-            <li key={regular.key} className="kitchen-row">
-              <span className="kitchen-main">
-                <span className="item-name">{regular.name}</span>
-                <span className="kitchen-meta">
-                  {statusFor(regular)} · bought on {regular.trips} trips, every ~{regular.everyDays} days
+      {rest.length > 0 && (
+        <section aria-label="Other regulars">
+          <h3 className="label regulars-title">{due.length > 0 ? 'Your other regulars' : 'Your regulars'}</h3>
+          <ul className="group-card">
+            {rest.map((regular) => (
+              <li key={regular.key} className="kitchen-row">
+                <span className="kitchen-main">
+                  <span className="item-name">{regular.name}</span>
+                  <span className="kitchen-meta">
+                    {statusFor(regular)} · every ~{regular.everyDays} days
+                  </span>
                 </span>
-              </span>
-              {!regular.onList && (
-                <span className="kitchen-actions">
-                  <button type="button" className="icon-button" onClick={() => add(regular)} aria-label={`Add ${regular.name} to list`}>
-                    <Plus size={18} />
-                  </button>
-                </span>
-              )}
-            </li>
-          ))}
-        </ul>
-      </section>
+                {!regular.onList && (
+                  <span className="kitchen-actions">
+                    <button type="button" className="icon-button" onClick={() => add(regular)} aria-label={`Add ${regular.name} to list`}>
+                      <Plus size={18} />
+                    </button>
+                  </span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }

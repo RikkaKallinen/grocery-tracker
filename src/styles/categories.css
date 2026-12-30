@@ -701,3 +701,16 @@
 .route-add {
   justify-self: start;
 }
+
+/* Home: the switch names the view, so it spans the row instead of repeating a heading. */
+.home-stats {
+  align-items: flex-start;
+}
+
+.home-switch .chip-group {
+  flex: 1;
+}
+
+.home-switch .chip {
+  flex: 1;
+}

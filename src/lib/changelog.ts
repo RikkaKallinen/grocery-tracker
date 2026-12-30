@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.11',
+    date: '2026-12-29',
+    notes: [
+      'Tidier list summary: Start shopping now sits under your budget line, full width.',
+      'Home is calmer: shorter use-soon notes, a full-width Kitchen / Rooms / Refills switch, and refills that are due no longer show twice.',
+      'Small fixes: Shop tells you how many items are waiting, and trips with nothing off-list say None.',
+    ],
+  },
+  {
     version: '1.10',
     date: '2026-12-29',
     notes: [

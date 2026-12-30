@@ -13,8 +13,10 @@ import { QuantityStepper } from '../ui/QuantityStepper'
 
 function statusText(status: PantryStatus) {
   const bought = `Got it ${formatDaysAgo(status.ageDays)}`
-  if (status.freshness === 'check') return `${bought} · check it's still good`
-  if (status.freshness === 'soon') return `${bought} · use ${status.daysLeft <= 0 ? 'today' : `within ${status.daysLeft} ${status.daysLeft === 1 ? 'day' : 'days'}`}`
+  // The badge already says "Check it" or "Use soon", so the line only adds the numbers.
+  if (status.freshness === 'soon') {
+    return `${bought} · ${status.daysLeft <= 0 ? 'use today' : `${status.daysLeft} ${status.daysLeft === 1 ? 'day' : 'days'} left`}`
+  }
   return bought
 }
 

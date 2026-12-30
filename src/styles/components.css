@@ -643,3 +643,14 @@
     transition: none;
   }
 }
+
+/* List summary: figures, then the budget line, then the way into the store. */
+.list-summary {
+  display: grid;
+  gap: 16px;
+}
+
+.list-summary-action {
+  width: 100%;
+  justify-content: center;
+}
