@@ -21,6 +21,8 @@ export interface ListItem {
   estimateCents: Cents | null
   taxable: boolean
   category: Category
+  /** Optional detail like a brand or size. Missing on items saved before notes existed. */
+  note?: string
   /** Added during a trip with "Add item not on list". */
   offList: boolean
   purchase: Purchase | null

@@ -13,6 +13,9 @@ Built with Vite, React 19 and TypeScript. Data lives in `localStorage`; there is
   - Tap the category pill to change it. The app remembers your choice for that name next time.
   - Tap **Store path** to plan your route through the store: a numbered path from the entrance to the checkout, one stop per section, showing what's on your list at each stop. Move stops into the order you walk the store so you don't backtrack; the list and shopping mode follow it.
 - **Stores:** starting a trip asks which store you're at, with your saved stores preselected from last time, or add a new one. Each store keeps its own aisle order; plan its path from the List tab (pick the store at the top) or from the Shop tab while you're there. History shows the store for each trip.
+- **Quick add:** type several items at once ("milk, eggs x2, 3 avocados"); each gets its last price filled in.
+- **Budget check:** the list summary shows how much of your usual budget the list will use, with yellow/red once it's close or over.
+- **Notes:** an optional note per item (brand, size), shown on the list and in shopping mode. Deleting an item can be undone for a few seconds.
 - **Home tab** (plan before the list, waste less):
   - **Kitchen:** food bought on a trip lands here when you end it (household and personal items don't). It's sorted by what to use first, with *Use soon* and *Check it* flags from a rough shelf life per section. Tap ✓ when you use one or 🗑 when you toss one; using the last one offers to put it back on the list. Typing an item on the List tab tells you if you already have some at home.
   - **Waste tally:** this month's used vs tossed, what the tossed food cost, and a comparison with last month.

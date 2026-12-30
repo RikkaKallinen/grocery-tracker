@@ -22,6 +22,7 @@ export function ShopItemRow({ item, onTap }: { item: ListItem; onTap: () => void
         <span className="item-name">
           {item.name}
           {item.offList && <span className="badge">Off-list</span>}
+          {item.note && <span className="item-note">{item.note}</span>}
         </span>
         <span className="item-meta">
           {quantity > 1 && <span>× {quantity}</span>}

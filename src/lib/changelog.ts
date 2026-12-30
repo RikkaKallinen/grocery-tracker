@@ -11,6 +11,16 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.7',
+    date: '2026-12-29',
+    notes: [
+      'Add several items at once: type "milk, eggs x2, 3 avocados" and tap +.',
+      'Your list shows how much of your budget it will use before you go.',
+      'Deleted an item by mistake? Tap Undo.',
+      'Add a note to an item, like a brand or size. It shows on the list and while shopping.',
+    ],
+  },
+  {
     version: '1.6',
     date: '2026-12-28',
     notes: [

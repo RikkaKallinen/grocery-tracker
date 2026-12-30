@@ -17,6 +17,7 @@ export function ItemRow({ item, onEdit }: ItemRowProps) {
         <span className="item-name">
           {item.name}
           {item.offList && <span className="badge">Off-list</span>}
+          {item.note && <span className="item-note">{item.note}</span>}
         </span>
         <span className="item-meta">
           {item.quantity > 1 && <span className="qty-pill">×{item.quantity}</span>}

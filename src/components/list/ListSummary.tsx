@@ -1,6 +1,8 @@
 import { ShoppingCart } from 'lucide-react'
-import { estimateFor } from '../../lib/budget'
+import { computeTotals, estimateFor } from '../../lib/budget'
 import { formatCents } from '../../lib/money'
+import { useApp } from '../../state/context'
+import { budgetRules, suggestedBudget } from '../../state/selectors'
 import type { ListItem } from '../../types'
 import { Link } from '../Link'
 
@@ -14,6 +16,16 @@ interface ListSummaryProps {
 export function ListSummary({ items, tripActive, onStart }: ListSummaryProps) {
   const estimated = items.reduce((sum, item) => sum + estimateFor(item), 0)
   const unpriced = items.filter((item) => item.estimateCents === null).length
+  // Before a trip: will this list fit the budget you'll probably use? (Your last budget, plus tax if on.)
+  const { state } = useApp()
+  const budgetCents = suggestedBudget(state)
+  const totals = computeTotals(
+    items.map((item) => ({ ...item, purchase: null })),
+    budgetRules(state, budgetCents),
+  )
+  const left = budgetCents - totals.projectedCents
+  const fill = budgetCents > 0 ? Math.min(100, (totals.projectedCents / budgetCents) * 100) : 100
+  const showBudget = !tripActive && estimated > 0
 
   return (
     <section className="accent-panel stats" aria-label="List summary">
@@ -34,6 +46,26 @@ export function ListSummary({ items, tripActive, onStart }: ListSummaryProps) {
         <button type="button" className="button-primary" onClick={onStart}>
           <ShoppingCart size={16} aria-hidden="true" /> Start shopping
         </button>
+      )}
+      {showBudget && (
+        <div className={`budget-check is-${totals.state}`}>
+          <div className="budget-meter" aria-hidden="true">
+            <span style={{ width: `${fill}%` }} />
+          </div>
+          <p className="budget-check-text">
+            {left >= 0 ? (
+              <>
+                <strong>{formatCents(left)}</strong> left of your {formatCents(budgetCents)} budget
+              </>
+            ) : (
+              <>
+                <strong>{formatCents(-left)}</strong> over your {formatCents(budgetCents)} budget
+              </>
+            )}
+            {unpriced > 0 && ', before the unpriced items'}
+            {state.settings.taxEnabled && ' (with tax)'}
+          </p>
+        </div>
       )}
     </section>
   )

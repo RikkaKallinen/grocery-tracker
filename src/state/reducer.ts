@@ -13,6 +13,8 @@ export interface ItemDraft {
   taxable: boolean
   /** null means "let the app pick" (your past choice for this name, else a guess). */
   category: Category | null
+  /** Optional detail like a brand or size, shown under the name. */
+  note?: string
 }
 
 export const EMPTY_DRAFT: ItemDraft = { name: '', quantity: 1, estimateCents: null, taxable: false, category: null }
@@ -28,6 +30,8 @@ export type Action =
   | { type: 'moveItem'; id: string; offset: -1 | 1 }
   | { type: 'moveCategory'; storeId: string | null; category: Category; offset: -1 | 1; visible: Category[] }
   | { type: 'addStore'; id: string; name: string }
+  /** Puts a deleted list item back where it was. */
+  | { type: 'restoreItem'; item: ListItem; index: number }
   | { type: 'chooseStore'; storeId: string }
   | { type: 'resetStoreLayout'; storeId: string }
   | { type: 'deleteStore'; storeId: string }
@@ -48,8 +52,13 @@ export type Action =
   | { type: 'markRoomChecked'; roomId: string; at: string }
   | { type: 'snoozeRefill'; name: string; until: string }
 
+/** Blank notes aren't stored. */
+function cleanNote(note: string | undefined): string | undefined {
+  return note?.trim() || undefined
+}
+
 export function makeItem(draft: ItemDraft & { category: Category }, offList = false): ListItem {
-  return { id: newId(), ...draft, name: draft.name.trim(), offList, purchase: null }
+  return { id: newId(), ...draft, name: draft.name.trim(), note: cleanNote(draft.note), offList, purchase: null }
 }
 
 /**
@@ -88,6 +97,7 @@ export function reducer(state: AppData, action: Action): AppData {
         ...item,
         ...action.draft,
         name: action.draft.name.trim(),
+        note: cleanNote(action.draft.note),
         category: resolved.category,
       }))
     }
@@ -139,6 +149,13 @@ export function reducer(state: AppData, action: Action): AppData {
         list: state.list.filter((item) => item.id !== action.id),
         activeTrip: state.activeTrip?.undo?.itemId === action.id ? { ...state.activeTrip, undo: null } : state.activeTrip,
       }
+
+    case 'restoreItem': {
+      if (state.list.some((item) => item.id === action.item.id)) return state
+      const list = [...state.list]
+      list.splice(Math.min(action.index, list.length), 0, action.item)
+      return { ...state, list }
+    }
 
     case 'moveItem': {
       // The list is shown grouped by category, so "up" means past the previous item in the same group.

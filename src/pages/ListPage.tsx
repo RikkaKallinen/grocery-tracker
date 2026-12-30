@@ -1,5 +1,5 @@
 import { ListChecks } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { AddItemForm } from '../components/list/AddItemForm'
 import { CategorySection } from '../components/list/CategorySection'
 import { EditItemDialog } from '../components/list/EditItemDialog'
@@ -7,8 +7,10 @@ import { ItemRow } from '../components/list/ItemRow'
 import { ListSummary } from '../components/list/ListSummary'
 import { StoreRoute } from '../components/route/StoreRoute'
 import { StartTripDialog } from '../components/shop/StartTripDialog'
+import { UndoBar } from '../components/shop/UndoBar'
 import { ChipGroup } from '../components/ui/ChipGroup'
 import { EmptyState } from '../components/ui/EmptyState'
+import type { ListItem } from '../types'
 import { estimateFor } from '../lib/budget'
 import { groupByCategory } from '../lib/categories'
 import { newId } from '../lib/id'
@@ -27,6 +29,14 @@ export function ListPage() {
   const [mode, setMode] = useState<Mode>('list')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [starting, setStarting] = useState(false)
+  /** The last item deleted, kept for a few seconds so it can be put back. */
+  const [deleted, setDeleted] = useState<{ item: ListItem; index: number } | null>(null)
+
+  useEffect(() => {
+    if (!deleted) return
+    const timer = setTimeout(() => setDeleted(null), 6000)
+    return () => clearTimeout(timer)
+  }, [deleted])
   const editing = state.list.find((item) => item.id === editingId)
   const storeId = listStoreId(state)
   const store = storeById(state, storeId)
@@ -108,8 +118,20 @@ export function ListPage() {
             setEditingId(null)
           }}
           onDelete={() => {
+            setDeleted({ item: editing, index: state.list.indexOf(editing) })
             dispatch({ type: 'deleteItem', id: editing.id })
             setEditingId(null)
+          }}
+        />
+      )}
+
+      {deleted && (
+        <UndoBar
+          itemName={deleted.item.name}
+          action="deleted"
+          onUndo={() => {
+            dispatch({ type: 'restoreItem', item: deleted.item, index: deleted.index })
+            setDeleted(null)
           }}
         />
       )}

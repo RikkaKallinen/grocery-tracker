@@ -279,3 +279,22 @@ describe('storesByRecent', () => {
     expect(storesByRecent(state).map((store) => store.name)).toEqual(['Target', 'Costco', 'Aldi'])
   })
 })
+
+describe('notes and undoing a delete', () => {
+  it('stores a trimmed note and drops a blank one', () => {
+    let state = withItems({ ...milk, note: '  2%, the big one ' }, { ...eggs, note: '   ' })
+    expect(state.list[0].note).toBe('2%, the big one')
+    expect(state.list[1].note).toBeUndefined()
+    state = reducer(state, { type: 'updateItem', id: state.list[0].id, draft: { ...milk, note: '' } })
+    expect(state.list[0].note).toBeUndefined()
+  })
+
+  it('puts a deleted item back where it was, once', () => {
+    let state = withItems(milk, eggs, { ...eggs, name: 'Bread' })
+    const eggsItem = state.list[1]
+    state = reducer(state, { type: 'deleteItem', id: eggsItem.id })
+    state = reducer(state, { type: 'restoreItem', item: eggsItem, index: 1 })
+    state = reducer(state, { type: 'restoreItem', item: eggsItem, index: 1 })
+    expect(state.list.map((item) => item.name)).toEqual(['Milk', 'Eggs', 'Bread'])
+  })
+})

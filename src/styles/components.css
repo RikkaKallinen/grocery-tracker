@@ -577,3 +577,69 @@
     bottom: 88px;
   }
 }
+
+.item-note {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.85rem;
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.quick-add-hint {
+  margin: 8px 2px 0;
+}
+
+/* ---------- Budget check on the list (budget status may use warn/over colours) ---------- */
+.budget-check {
+  flex-basis: 100%;
+  display: grid;
+  gap: 6px;
+}
+
+.budget-meter {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.budget-meter span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.4s var(--ease);
+}
+
+.budget-check.is-warning .budget-meter span {
+  background: var(--warn);
+}
+
+.budget-check.is-over .budget-meter span {
+  background: var(--over);
+}
+
+.budget-check-text {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.budget-check-text strong {
+  color: var(--text);
+}
+
+.budget-check.is-warning .budget-check-text strong {
+  color: var(--warn-ink);
+}
+
+.budget-check.is-over .budget-check-text strong {
+  color: var(--over-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .budget-meter span {
+    transition: none;
+  }
+}
