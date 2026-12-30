@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.9',
+    date: '2026-12-29',
+    notes: [
+      'Adding something that\'s already on your list adds to its quantity instead of making a second row. The add box tells you first.',
+      'The Stores card in Settings is tidier: one row per store with its trips. Tap one to rename it, see its path, reset it or delete it.',
+    ],
+  },
+  {
     version: '1.8',
     date: '2026-12-29',
     notes: [

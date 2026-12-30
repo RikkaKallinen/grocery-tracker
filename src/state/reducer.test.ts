@@ -319,3 +319,26 @@ describe('deleting trips and erasing data', () => {
     expect(state).toEqual({ ...emptyData(), settings: { ...emptyData().settings, accent: 'purple', theme: 'light' } })
   })
 })
+
+describe('adding something already on the list', () => {
+  it('adds to its quantity instead of a second row', () => {
+    let state = withItems({ ...milk, estimateCents: null })
+    state = reducer(state, { type: 'addItem', draft: { ...milk, name: 'MILK', quantity: 2, note: 'oat' } })
+    expect(state.list).toHaveLength(1)
+    expect(state.list[0]).toMatchObject({ name: 'Milk', quantity: 3, estimateCents: 399, note: 'oat' })
+  })
+
+  it('makes a new row once the first one is in the cart', () => {
+    let state = reducer(withItems(milk), { type: 'startTrip', id: 't', startedAt: '2026-12-29T10:00:00Z', budgetCents: 5000, storeId: 'tj' })
+    state = reducer(state, { type: 'checkOff', id: state.list[0].id, purchase: { unitPriceCents: 399, quantity: 1 } })
+    state = reducer(state, { type: 'addItem', draft: milk })
+    expect(state.list).toHaveLength(2)
+  })
+
+  it('renames a store', () => {
+    let state = reducer(emptyData(), { type: 'addStore', id: 'tj', name: "Trader Joes" })
+    state = reducer(state, { type: 'renameStore', storeId: 'tj', name: " Trader Joe's " })
+    state = reducer(state, { type: 'renameStore', storeId: 'tj', name: '  ' })
+    expect(state.stores[0].name).toBe("Trader Joe's")
+  })
+})

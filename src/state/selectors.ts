@@ -99,3 +99,10 @@ export function storesByRecent(state: AppData) {
     })
     .map(({ store }) => store)
 }
+
+/** The not-yet-bought list item with this name, if any (adding it again adds to its quantity). */
+export function listMatch(state: AppData, name: string) {
+  const key = normalizeName(name)
+  if (!key) return null
+  return state.list.find((item) => !item.purchase && normalizeName(item.name) === key) ?? null
+}

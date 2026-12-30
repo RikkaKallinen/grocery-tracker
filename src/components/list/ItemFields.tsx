@@ -6,7 +6,7 @@ import type { ItemDraft } from '../../state/reducer'
 import { useNow } from '../../hooks/useNow'
 import { formatDaysAgo } from '../../lib/dates'
 import { daysBetween } from '../../lib/pantry'
-import { categoryFor, lastPriceFor, listStoreId, pantryMatches } from '../../state/selectors'
+import { categoryFor, lastPriceFor, listMatch, listStoreId, pantryMatches } from '../../state/selectors'
 import { CategoryPicker } from '../ui/CategoryPicker'
 import { CentsInput } from '../ui/CentsInput'
 import { NameInput } from '../ui/NameInput'
@@ -39,6 +39,8 @@ export function ItemFields({ draft, onChange, autoFocusName, nameAction, compact
   // Already got some at home? Say so before buying more, to cut waste.
   const atHome = hasName ? pantryMatches(state, draft.name) : []
   const haveCount = atHome.reduce((sum, item) => sum + item.quantity, 0)
+  // Only in the add form: the edit dialog is editing that very item.
+  const duplicate = compact && hasName ? listMatch(state, draft.name) : null
 
   return (
     <div className={compact ? 'item-fields is-compact' : 'item-fields'}>
@@ -104,6 +106,13 @@ export function ItemFields({ draft, onChange, autoFocusName, nameAction, compact
       )}
 
       {stats && <PriceStatsLine stats={stats} preferStore />}
+
+      {duplicate && (
+        <p className="field-hint duplicate-hint">
+          Already on your list{duplicate.quantity > 1 ? ` (×${duplicate.quantity})` : ''}. Adding makes it ×
+          {duplicate.quantity + draft.quantity}.
+        </p>
+      )}
 
       {haveCount > 0 && (
         <p className="field-hint at-home-hint">

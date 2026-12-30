@@ -35,6 +35,7 @@ export type Action =
   | { type: 'restoreItem'; item: ListItem; index: number }
   | { type: 'chooseStore'; storeId: string }
   | { type: 'resetStoreLayout'; storeId: string }
+  | { type: 'renameStore'; storeId: string; name: string }
   | { type: 'deleteStore'; storeId: string }
   | { type: 'startTrip'; id: string; startedAt: string; budgetCents: number; storeId: string }
   | { type: 'checkOff'; id: string; purchase: Purchase }
@@ -91,6 +92,17 @@ function updateItem(state: AppData, id: string, update: (item: ListItem) => List
 export function reducer(state: AppData, action: Action): AppData {
   switch (action.type) {
     case 'addItem': {
+      // Already on the list (and not bought yet)? Add to its quantity instead of a second row.
+      const key = normalizeName(action.draft.name)
+      const existing = state.list.find((item) => !item.purchase && normalizeName(item.name) === key)
+      if (existing) {
+        return updateItem(state, existing.id, (item) => ({
+          ...item,
+          quantity: item.quantity + Math.max(1, action.draft.quantity),
+          estimateCents: item.estimateCents ?? action.draft.estimateCents,
+          note: item.note ?? cleanNote(action.draft.note),
+        }))
+      }
       const resolved = resolveDraft(state, action.draft)
       const item = makeItem({ ...action.draft, category: resolved.category })
       return { ...resolved.state, list: [...resolved.state.list, item] }
@@ -130,6 +142,12 @@ export function reducer(state: AppData, action: Action): AppData {
       // A new store starts from the default layout; arrange it during the first trip there.
       const store = { id: action.id, name, categoryOrder: [...state.settings.categoryOrder] }
       return { ...state, stores: [...state.stores, store] }
+    }
+
+    case 'renameStore': {
+      const name = action.name.trim()
+      if (!name) return state
+      return { ...state, stores: state.stores.map((store) => (store.id === action.storeId ? { ...store, name } : store)) }
     }
 
     case 'resetStoreLayout':
