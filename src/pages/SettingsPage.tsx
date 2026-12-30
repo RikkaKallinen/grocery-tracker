@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { AccentPicker } from '../components/settings/AccentPicker'
+import { EraseData } from '../components/settings/EraseData'
 import { StoresSettings } from '../components/settings/StoresSettings'
 import { TaxSettings } from '../components/settings/TaxSettings'
 import { CentsInput } from '../components/ui/CentsInput'
@@ -72,6 +73,11 @@ export function SettingsPage() {
           <span className="field-label">Accent</span>
           <AccentPicker value={settings.accent} onChange={(accent) => update({ accent })} />
         </div>
+      </section>
+
+      <section className="card settings-card danger-card" aria-labelledby={`${id}-erase`}>
+        <h2 id={`${id}-erase`}>Start fresh</h2>
+        <EraseData />
       </section>
 
       <p className="muted app-version">

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyData } from '../storage'
 import { makeItem, reducer, type ItemDraft } from './reducer'
-import { storesByRecent } from './selectors'
+import { lastPriceFor, storesByRecent } from './selectors'
 
 const milk: ItemDraft = { name: ' Milk ', quantity: 1, estimateCents: 399, taxable: false, category: null }
 const eggs: ItemDraft = { name: 'Eggs', quantity: 2, estimateCents: 299, taxable: false, category: null }
@@ -296,5 +296,26 @@ describe('notes and undoing a delete', () => {
     state = reducer(state, { type: 'restoreItem', item: eggsItem, index: 1 })
     state = reducer(state, { type: 'restoreItem', item: eggsItem, index: 1 })
     expect(state.list.map((item) => item.name)).toEqual(['Milk', 'Eggs', 'Bread'])
+  })
+})
+
+describe('deleting trips and erasing data', () => {
+  function oneTrip() {
+    let state = reducer(withItems(milk), { type: 'startTrip', id: 't1', startedAt: '2026-12-27T10:00:00Z', budgetCents: 8000, storeId: 'tj' })
+    state = reducer(state, { type: 'checkOff', id: state.list[0].id, purchase: { unitPriceCents: 429, quantity: 1 } })
+    return reducer(state, { type: 'endTrip', endedAt: '2026-12-27T11:00:00Z' })
+  }
+
+  it('deletes a trip but keeps the price it remembered', () => {
+    const state = reducer(oneTrip(), { type: 'deleteTrip', id: 't1' })
+    expect(state.history).toEqual([])
+    expect(state.memory.milk.lastPriceCents).toBe(429)
+    expect(lastPriceFor(state, 'Milk', 'tj')).toBe(429)
+  })
+
+  it('erases everything but the look', () => {
+    let state = reducer(oneTrip(), { type: 'updateSettings', patch: { accent: 'purple', theme: 'light', defaultBudgetCents: 1234 } })
+    state = reducer(state, { type: 'eraseAll' })
+    expect(state).toEqual({ ...emptyData(), settings: { ...emptyData().settings, accent: 'purple', theme: 'light' } })
   })
 })

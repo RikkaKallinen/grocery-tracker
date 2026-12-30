@@ -3,6 +3,7 @@ import { guessCategory, moveCategory, type Category } from '../lib/categories'
 import { newId } from '../lib/id'
 import { normalizeName } from '../lib/names'
 import { isFood, unitCost } from '../lib/pantry'
+import { emptyData } from '../storage'
 import type { AppData, ItemMemory, ListItem, PantryItem, Purchase, Settings, TripRecord } from '../types'
 import { budgetRules, categoryFor } from './selectors'
 
@@ -44,6 +45,10 @@ export type Action =
   | { type: 'endTrip'; endedAt: string }
   | { type: 'discardTrip' }
   | { type: 'updateSettings'; patch: Partial<Settings> }
+  /** Removes a past trip. Remembered prices (memory) are kept, so they still fill in next time. */
+  | { type: 'deleteTrip'; id: string }
+  /** Starts fresh: everything goes except the look (theme and accent). */
+  | { type: 'eraseAll' }
   | { type: 'addPantryItem'; item: PantryItem }
   /** One unit of a kitchen entry was eaten or thrown out. */
   | { type: 'usePantryItem'; id: string; outcome: 'used' | 'tossed'; at: string }
@@ -283,6 +288,14 @@ export function reducer(state: AppData, action: Action): AppData {
 
     case 'snoozeRefill':
       return { ...state, refillSnoozes: { ...state.refillSnoozes, [normalizeName(action.name)]: action.until } }
+
+    case 'deleteTrip':
+      return { ...state, history: state.history.filter((trip) => trip.id !== action.id) }
+
+    case 'eraseAll': {
+      const fresh = emptyData()
+      return { ...fresh, settings: { ...fresh.settings, accent: state.settings.accent, theme: state.settings.theme } }
+    }
 
     case 'discardTrip':
       if (!state.activeTrip) return state

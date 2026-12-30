@@ -11,6 +11,14 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.8',
+    date: '2026-12-29',
+    notes: [
+      'Delete a trip from History (open it, then Delete this trip). The prices you paid stay remembered.',
+      'Settings has a red Erase all data button to start fresh. Your theme and accent stay.',
+    ],
+  },
+  {
     version: '1.7',
     date: '2026-12-29',
     notes: [
