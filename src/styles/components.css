@@ -600,7 +600,7 @@
 .budget-meter {
   height: 6px;
   border-radius: 999px;
-  background: var(--surface-raised);
+  background: color-mix(in srgb, var(--text) 12%, transparent);
   overflow: hidden;
 }
 
@@ -612,11 +612,11 @@
   transition: width 0.4s var(--ease);
 }
 
-.budget-check.is-warning .budget-meter span {
+.list-summary.is-warning .budget-check .budget-meter span {
   background: var(--warn);
 }
 
-.budget-check.is-over .budget-meter span {
+.list-summary.is-over .budget-check .budget-meter span {
   background: var(--over);
 }
 
@@ -630,11 +630,11 @@
   color: var(--text);
 }
 
-.budget-check.is-warning .budget-check-text strong {
+.list-summary.is-warning .budget-check .budget-check-text strong {
   color: var(--warn-ink);
 }
 
-.budget-check.is-over .budget-check-text strong {
+.list-summary.is-over .budget-check .budget-check-text strong {
   color: var(--over-ink);
 }
 
@@ -644,13 +644,121 @@
   }
 }
 
-/* List summary: figures, then the budget line, then the way into the store. */
+/* List summary: the estimate against your budget, then the way into the store. */
 .list-summary {
   display: grid;
-  gap: 16px;
+  gap: 14px;
+  padding: 18px 20px 20px;
+}
+
+.list-summary-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.list-summary-figure {
+  display: grid;
+  gap: 4px;
+}
+
+.list-summary-amount {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+
+/* White, not accent: an accent-coloured figure reads like a status (and red looks "over"). */
+.list-summary-total {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 2rem;
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.list-summary-of {
+  color: var(--text-muted);
+  font-size: 0.95rem;
+}
+
+.list-summary-count {
+  margin: 0;
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  text-align: right;
+}
+
+.list-summary-count strong {
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.list-summary .budget-check {
+  gap: 8px;
 }
 
 .list-summary-action {
   width: 100%;
+  min-height: 48px;
   justify-content: center;
+  font-size: 1rem;
+}
+
+/* Quick add on the list: one bar, no card around it. */
+.list-add {
+  padding: 0;
+  background: none;
+  border: 0;
+  gap: 10px;
+}
+
+.list-add .name-row .input {
+  min-height: 52px;
+  background: var(--surface);
+  border-color: var(--border);
+  font-size: 1rem;
+}
+
+.list-add .name-row .input:focus {
+  border-color: var(--accent);
+}
+
+.list-add .add-button {
+  width: 52px;
+  min-height: 52px;
+}
+
+.list-add .add-button:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.list-add .details-row {
+  animation: details-in 0.2s var(--ease);
+}
+
+@keyframes details-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .list-add .details-row {
+    animation: none;
+  }
+}
+
+/* Names are shown with a capital first letter, however they were typed. */
+.item-name::first-letter {
+  text-transform: uppercase;
 }

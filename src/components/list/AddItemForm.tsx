@@ -8,8 +8,8 @@ import { lastPriceFor, listStoreId } from '../../state/selectors'
 import { ItemFields } from './ItemFields'
 
 /**
- * Quick add: type a name and hit return. Quantity, estimate and category sit
- * underneath. Type several at once ("milk, eggs x2, 3 avocados") to add them
+ * Quick add: type a name and hit return. Quantity, estimate and category
+ * appear underneath once there is a name to set them for. Type several at once ("milk, eggs x2, 3 avocados") to add them
  * all, each with its last price filled in.
  */
 export function AddItemForm({ onAdd }: { onAdd: (draft: ItemDraft) => void }) {
@@ -39,7 +39,7 @@ export function AddItemForm({ onAdd }: { onAdd: (draft: ItemDraft) => void }) {
   }
 
   return (
-    <form className="card add-form" onSubmit={handleSubmit} aria-label="Add item">
+    <form className="add-form list-add" onSubmit={handleSubmit} aria-label="Add item">
       <ItemFields
         draft={draft}
         onChange={setDraft}

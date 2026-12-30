@@ -12,7 +12,7 @@ interface ListSummaryProps {
   onStart: () => void
 }
 
-/** One calm row: how many items, what they should cost, and the way into the store. */
+/** What the list should cost against your usual budget, and the way into the store. */
 export function ListSummary({ items, tripActive, onStart }: ListSummaryProps) {
   const estimated = items.reduce((sum, item) => sum + estimateFor(item), 0)
   const unpriced = items.filter((item) => item.estimateCents === null).length
@@ -28,44 +28,50 @@ export function ListSummary({ items, tripActive, onStart }: ListSummaryProps) {
   const showBudget = !tripActive && estimated > 0
 
   return (
-    <section className="accent-panel list-summary" aria-label="List summary">
-      <div className="stats">
-        <div className="stat">
-          <span className="label">Items</span>
-          <span className="big-number">{items.length}</span>
-        </div>
-        <div className="stat">
+    <section className={`accent-panel list-summary is-${showBudget ? totals.state : 'ok'}`} aria-label="List summary">
+      <div className="list-summary-top">
+        <div className="list-summary-figure">
           <span className="label">Estimated</span>
-          <span className="big-number">{estimated > 0 ? formatCents(estimated) : '—'}</span>
-          {unpriced > 0 && items.length > 0 && <span className="stat-note">{unpriced} without a price</span>}
+          <span className="list-summary-amount">
+            <span className="list-summary-total">{estimated > 0 ? formatCents(estimated) : '—'}</span>
+            {showBudget && <span className="list-summary-of">of {formatCents(budgetCents)}</span>}
+          </span>
         </div>
+        <p className="list-summary-count">
+          <span>
+            <strong>{items.length}</strong> {items.length === 1 ? 'item' : 'items'}
+          </span>
+          {unpriced > 0 && items.length > 0 && <span>{unpriced} without a price</span>}
+        </p>
       </div>
+
       {showBudget && (
-        <div className={`budget-check is-${totals.state}`}>
+        <div className="budget-check">
           <div className="budget-meter" aria-hidden="true">
             <span style={{ width: `${fill}%` }} />
           </div>
           <p className="budget-check-text">
             {left >= 0 ? (
               <>
-                <strong>{formatCents(left)}</strong> left of your {formatCents(budgetCents)} budget
+                <strong>{formatCents(left)}</strong> left
               </>
             ) : (
               <>
-                <strong>{formatCents(-left)}</strong> over your {formatCents(budgetCents)} budget
+                <strong>{formatCents(-left)}</strong> over budget
               </>
             )}
             {state.settings.taxEnabled && ' (with tax)'}
           </p>
         </div>
       )}
+
       {tripActive ? (
         <Link to="/shop" className="button-primary list-summary-action">
-          <ShoppingCart size={16} aria-hidden="true" /> Continue shopping
+          <ShoppingCart size={18} aria-hidden="true" /> Continue shopping
         </Link>
       ) : (
         <button type="button" className="button-primary list-summary-action" onClick={onStart}>
-          <ShoppingCart size={16} aria-hidden="true" /> Start shopping
+          <ShoppingCart size={18} aria-hidden="true" /> Start shopping
         </button>
       )}
     </section>

@@ -69,7 +69,8 @@ export function ItemFields({ draft, onChange, autoFocusName, nameAction, compact
         </div>
       </div>
 
-      {!multiple && (
+      {/* The quick-add bar stays one line until you type: the details only matter once there's an item. */}
+      {!multiple && (hasName || !compact) && (
         <div className="details-row">
           <div className="field">
             <label htmlFor={`${id}-qty`} className={labelClass}>

@@ -103,7 +103,8 @@
 }
 
 .main {
-  max-width: 960px;
+  /* A list reads best in one comfortable column, even on a wide screen. */
+  max-width: 680px;
   margin: 0 auto;
   padding: 20px 16px calc(var(--tabbar-height) + env(safe-area-inset-bottom) + 32px);
   display: grid;

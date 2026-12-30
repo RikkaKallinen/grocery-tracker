@@ -45,38 +45,44 @@
 /* ---------- Grouped list ---------- */
 .category-stack {
   display: grid;
-  gap: 18px;
+  gap: 22px;
 }
 
 .category-header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  margin-bottom: 8px;
+  gap: 8px;
+  min-height: 28px;
+  margin: 0 4px 8px;
+}
+
+.category-header .icon-tile {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
 }
 
 .category-title {
-  font-size: 1rem;
+  font-size: 0.95rem;
   font-weight: 700;
   text-transform: none;
   letter-spacing: 0;
 }
 
 .category-count {
-  min-width: 24px;
-  padding: 0 8px;
-  border-radius: 999px;
-  background: var(--surface-raised);
   color: var(--text-muted);
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.category-count::before {
+  content: '· ';
 }
 
 .category-subtotal {
   color: var(--text-muted);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .group-card {
@@ -84,8 +90,8 @@
   margin: 0;
   padding: 0;
   background: var(--surface);
-  border: 2px solid var(--border);
-  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 2px);
   overflow: hidden;
   transition: var(--fade);
 }
@@ -111,7 +117,12 @@
 }
 
 .group-row .item-main {
-  min-height: 52px;
+  min-height: 50px;
+  padding-left: 16px;
+}
+
+.group-row .item-meta {
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------- Store route (the path through the store) ---------- */

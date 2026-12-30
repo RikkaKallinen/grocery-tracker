@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.12',
+    date: '2026-12-29',
+    notes: [
+      'A cleaner List: your estimate shows big against your budget, with the item count beside it.',
+      'The add box is one bar. Quantity, price and category appear once you start typing.',
+      'Lighter item rows and category headings, names always start with a capital, and the page no longer stretches across wide screens.',
+    ],
+  },
+  {
     version: '1.11',
     date: '2026-12-29',
     notes: [
