@@ -229,6 +229,28 @@ describe('chooseStore', () => {
 })
 
 describe('home: kitchen, rooms and refills', () => {
+  it('adds new things bought on a trip to their room, but not ones you removed', () => {
+    let state = withItems({ ...milk, name: 'Limes', category: 'produce' }, { ...eggs, name: 'Floss', category: 'personal' })
+    const fridge = () => state.rooms.find((room) => room.id === 'fridge')!
+    state = reducer(state, { type: 'startTrip', id: 't', startedAt: '2026-12-27T10:00:00Z', budgetCents: 8000, storeId: 'tj' })
+    for (const item of state.list) state = reducer(state, { type: 'checkOff', id: item.id, purchase: { unitPriceCents: 100, quantity: 1 } })
+    state = reducer(state, { type: 'endTrip', endedAt: '2026-12-27T11:00:00Z' })
+    expect(fridge().items).toContain('Limes')
+    expect(state.rooms.find((room) => room.id === 'bathroom')!.items).toContain('Floss')
+
+    state = reducer(state, { type: 'removeRoomItem', roomId: 'fridge', name: 'Limes' })
+    state = reducer(state, { type: 'addItem', draft: { ...milk, name: 'limes', category: 'produce' } })
+    state = reducer(state, { type: 'startTrip', id: 't2', startedAt: '2026-12-28T10:00:00Z', budgetCents: 8000, storeId: 'tj' })
+    state = reducer(state, { type: 'checkOff', id: state.list[0].id, purchase: { unitPriceCents: 100, quantity: 1 } })
+    state = reducer(state, { type: 'endTrip', endedAt: '2026-12-28T11:00:00Z' })
+    expect(fridge().items).not.toContain('limes')
+
+    // Adding it back by hand clears the "removed" note.
+    state = reducer(state, { type: 'addRoomItem', roomId: 'fridge', name: 'Limes' })
+    expect(fridge().items).toContain('Limes')
+    expect(fridge().removed).toEqual([])
+  })
+
   it('stocks the kitchen with food bought on a trip, not household things', () => {
     let state = withItems(milk, { ...eggs, name: 'Paper towels', category: 'household' })
     state = reducer(state, { type: 'startTrip', id: 't', startedAt: '2026-12-27T10:00:00Z', budgetCents: 8000, storeId: 'tj' })

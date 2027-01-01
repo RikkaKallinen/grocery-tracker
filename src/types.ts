@@ -109,6 +109,8 @@ export interface Room {
   name: string
   items: string[]
   lastCheckedAt: string | null
+  /** Normalized names you removed by hand, so a later trip doesn't put them back. */
+  removed?: string[]
 }
 
 export interface Settings {
@@ -124,7 +126,7 @@ export interface Settings {
 }
 
 export interface AppData {
-  version: 4
+  version: 5
   list: ListItem[]
   activeTrip: ActiveTrip | null
   history: TripRecord[]

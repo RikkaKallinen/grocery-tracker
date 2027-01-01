@@ -57,10 +57,25 @@ describe('migrate to v3', () => {
   })
 })
 
+describe('migrate to v5', () => {
+  it('puts things bought on earlier trips into their rooms, once', () => {
+    const memory = {
+      'oat milk': { name: 'Oat milk', lastPriceCents: 449, lastBoughtAt: '2026-12-20T10:00:00Z', timesBought: 3, taxable: false },
+      floss: { name: 'Floss', lastPriceCents: 299, lastBoughtAt: '2026-12-20T10:00:00Z', timesBought: 1, taxable: false },
+    }
+    const data = migrate({ ...v1, version: 4, memory, stores: [], lastStoreId: null })
+    expect(data.rooms.find((room) => room.id === 'fridge')!.items).toContain('Oat milk')
+    expect(data.rooms.find((room) => room.id === 'bathroom')!.items).toContain('Floss')
+    // Already v5: rooms are left exactly as saved.
+    const again = migrate({ ...data, rooms: data.rooms.map((room) => ({ ...room, items: [] })) })
+    expect(again.rooms.every((room) => room.items.length === 0)).toBe(true)
+  })
+})
+
 describe('migrate to v4', () => {
   it('adds the Home tab data to v3 data', () => {
     const data = migrate({ ...v1, version: 3, stores: [], lastStoreId: null })
-    expect(data.version).toBe(4)
+    expect(data.version).toBe(STORAGE_VERSION)
     expect(data.pantry).toEqual([])
     expect(data.pantryLog).toEqual([])
     expect(data.rooms.map((room) => room.name)).toContain('Bathroom')

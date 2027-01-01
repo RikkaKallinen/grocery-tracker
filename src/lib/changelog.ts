@@ -11,6 +11,15 @@ export interface ChangelogEntry {
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.13',
+    date: '2026-12-31',
+    notes: [
+      'New things you buy on a trip join their room on the Home tab: fridge food to Fridge, shampoo to Bathroom, and so on. Things from your past trips have been added too.',
+      'Each room item shows when you last bought it, so a quick walk-around tells you what\'s likely running low.',
+      'Removed something from a room? Later trips won\'t put it back.',
+    ],
+  },
+  {
     version: '1.12',
     date: '2026-12-29',
     notes: [

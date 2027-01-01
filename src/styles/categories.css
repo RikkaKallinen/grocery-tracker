@@ -725,3 +725,21 @@
 .home-switch .chip {
   flex: 1;
 }
+
+/* Rooms: each thing shows when you last bought it, to judge what's running low. */
+.room-item-main {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 1px;
+  padding: 6px 0;
+}
+
+.room-item-main .item-name {
+  font-weight: 500;
+}
+
+.room-item-bought {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}

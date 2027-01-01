@@ -3,6 +3,7 @@ import { guessCategory, moveCategory, type Category } from '../lib/categories'
 import { newId } from '../lib/id'
 import { normalizeName } from '../lib/names'
 import { isFood, unitCost } from '../lib/pantry'
+import { stockRooms } from '../lib/rooms'
 import { emptyData } from '../storage'
 import type { AppData, ItemMemory, ListItem, PantryItem, Purchase, Settings, TripRecord } from '../types'
 import { budgetRules, categoryFor } from './selectors'
@@ -287,8 +288,9 @@ export function reducer(state: AppData, action: Action): AppData {
         ...state,
         rooms: state.rooms.map((room) =>
           room.id === action.roomId && !room.items.some((entry) => normalizeName(entry) === normalizeName(name))
-            ? { ...room, items: [...room.items, name] }
-            : room,
+            ? { ...room, items: [...room.items, name], removed: room.removed?.filter((key) => key !== normalizeName(name)) }
+            : // Adding it by hand anywhere means trips may suggest it again.
+              { ...room, removed: room.removed?.filter((key) => key !== normalizeName(name)) },
         ),
       }
     }
@@ -297,7 +299,13 @@ export function reducer(state: AppData, action: Action): AppData {
       return {
         ...state,
         rooms: state.rooms.map((room) =>
-          room.id === action.roomId ? { ...room, items: room.items.filter((entry) => entry !== action.name) } : room,
+          room.id === action.roomId
+            ? {
+                ...room,
+                items: room.items.filter((entry) => entry !== action.name),
+                removed: [...new Set([...(room.removed ?? []), normalizeName(action.name)])],
+              }
+            : room,
         ),
       }
 
@@ -382,5 +390,8 @@ function endTrip(state: AppData, endedAt: string): AppData {
       costCents: item.purchase!.unitPriceCents * item.purchase!.quantity,
     }))
 
-  return { ...state, activeTrip: null, list, history: [record, ...state.history], memory, pantry: [...state.pantry, ...stocked] }
+  // New things you bought join their room's checklist, so the next walk-around covers them.
+  const rooms = stockRooms(state.rooms, bought)
+
+  return { ...state, activeTrip: null, list, history: [record, ...state.history], memory, pantry: [...state.pantry, ...stocked], rooms }
 }

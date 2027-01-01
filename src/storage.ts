@@ -1,5 +1,6 @@
 import { DEFAULT_CATEGORY_ORDER, guessCategory, isCategory, normalizeCategoryOrder } from './lib/categories'
-import { defaultRooms } from './lib/rooms'
+import { normalizeName } from './lib/names'
+import { defaultRooms, stockRooms } from './lib/rooms'
 import type { AppData, ListItem, Settings, Store, TripRecord } from './types'
 
 /**
@@ -11,8 +12,9 @@ import type { AppData, ListItem, Settings, Store, TripRecord } from './types'
  * v2 → v3: data gained `stores` and `lastStoreId`; trips gained `storeId`
  * (and saved trips `storeName`).
  * v3 → v4: data gained `pantry`, `pantryLog`, `rooms` and `refillSnoozes` (the Home tab).
+ * v4 → v5: rooms gained `removed`, and things bought on earlier trips join their room once.
  */
-export const STORAGE_VERSION = 4
+export const STORAGE_VERSION = 5
 export const STORAGE_KEY = 'grocery-tracker'
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -50,11 +52,21 @@ function withCategory(item: StoredItem): ListItem {
   return { ...item, category: isCategory(item.category) ? item.category : guessCategory(item.name) }
 }
 
+/** Rooms learned what you buy only from v5 on: place everything bought before then, once. */
+function backfillRooms(rooms: AppData['rooms'], stored: Pick<Partial<AppData>, 'memory' | 'categoryOverrides'>) {
+  const overrides = stored.categoryOverrides ?? {}
+  const bought = Object.values(stored.memory ?? {}).map((entry) => ({
+    name: entry.name,
+    category: overrides[normalizeName(entry.name)] ?? guessCategory(entry.name),
+  }))
+  return stockRooms(rooms, bought)
+}
+
 /** Turns whatever was stored (possibly an older version) into the current shape. */
 export function migrate(raw: unknown): AppData {
   if (typeof raw !== 'object' || raw === null || !('version' in raw)) return emptyData()
   const stored = raw as Partial<Omit<AppData, 'version' | 'list'>> & { version: number; list?: StoredItem[] }
-  if (![1, 2, 3, STORAGE_VERSION].includes(stored.version)) return emptyData()
+  if (![1, 2, 3, 4, STORAGE_VERSION].includes(stored.version)) return emptyData()
 
   const base = emptyData()
   const settings = { ...base.settings, ...stored.settings }
@@ -84,7 +96,7 @@ export function migrate(raw: unknown): AppData {
     categoryOverrides: stored.categoryOverrides ?? {},
     pantry: (stored.pantry ?? []).map((item) => ({ ...item, category: isCategory(item.category) ? item.category : guessCategory(item.name) })),
     pantryLog: stored.pantryLog ?? [],
-    rooms: stored.rooms ?? base.rooms,
+    rooms: stored.version < 5 ? backfillRooms(stored.rooms ?? base.rooms, stored) : (stored.rooms ?? base.rooms),
     refillSnoozes: stored.refillSnoozes ?? {},
     settings: { ...settings, categoryOrder: normalizeCategoryOrder(settings.categoryOrder) },
   }

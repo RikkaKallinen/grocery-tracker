@@ -2,6 +2,7 @@ import { Check, Plus, X } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { daysBetween } from '../../lib/pantry'
 import { formatDaysAgo } from '../../lib/dates'
+import { normalizeName } from '../../lib/names'
 import { EMPTY_DRAFT } from '../../state/reducer'
 import { useApp } from '../../state/context'
 import { lastPriceFor, listStoreId, onList } from '../../state/selectors'
@@ -12,7 +13,10 @@ export function RoomsView({ now }: { now: Date }) {
   const { state } = useApp()
   return (
     <div className="home-view">
-      <p className="field-hint">Open a room, look around, and tap Need it for anything running low. It goes straight onto your list.</p>
+      <p className="field-hint">
+        Open a room, look around, and tap Need it for anything running low. Each item shows when you last bought it, and new things
+        you buy on a trip join their room.
+      </p>
       {state.rooms.map((room) => (
         <RoomCard key={room.id} room={room} now={now} />
       ))}
@@ -46,9 +50,13 @@ function RoomCard({ room, now }: { room: Room; now: Date }) {
       <ul className="room-items">
         {room.items.map((name) => {
           const listed = onList(state, name)
+          const lastBought = state.memory[normalizeName(name)]?.lastBoughtAt
           return (
             <li key={name} className="room-item">
-              <span>{name}</span>
+              <span className="room-item-main">
+                <span className="item-name">{name}</span>
+                {lastBought && <span className="room-item-bought">Bought {formatDaysAgo(daysBetween(lastBought, now))}</span>}
+              </span>
               {editing ? (
                 <button
                   type="button"
